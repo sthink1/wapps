@@ -1,5 +1,7 @@
 // Load environment variables
 require('dotenv').config();
+// Validate explicit environment identity before importing routes or opening MySQL.
+const stage6Env = require('./services/stage6Environment');
 
 // Import required modules
 const express = require('express');
@@ -23,8 +25,13 @@ const ftPrivacy = require('./routes/ftPrivacy');
 const subscriptionRoutes = require('./routes/subscriptions');
 const notificationRoutes = require('./routes/notifications');
 const tnnaRoutes = require('./routes/tnna');
+const adminManagementRoutes = require('./routes/adminManagement');
 const { authenticateToken, requireAppAccess } = require('./middleware/subscriptionAccess');
 const usageActivity = require('./middleware/usageActivity');
+
+const { pool: rateCleanupPool, ready: dbReady } = require('./dbConnection');
+const resetRateCleanup = require('./services/passwordResetRateCleanup');
+const { isExpectedClientError } = require('./services/stage6ExpectedClientError');
 
 const app = express();
 const port = process.env.PORT || 8080;
@@ -36,10 +43,36 @@ if (!fs.existsSync(logDirectory)) {
 }
 
 // Middleware Configuration
-app.use(cors({
-  origin: ['http://localhost', 'http://localhost:8080', 'https://localhost', 'capacitor://localhost', 'https://wapps.helioho.st', 'https://wapps-ypez.onrender.com'],
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-FT-Page-Token'],
+// Apply conservative response protections before CORS, parsers, static files,
+// and routes so early responses receive the same protections.
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('X-Frame-Options', 'SAMEORIGIN');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  // The validated hosted environment contract supplies the canonical HTTPS
+  // origin. Render terminates TLS; do not trust forwarded request headers or
+  // enable Express proxy trust for this policy. Never set HSTS for local use.
+  const { mode, publicOrigin } = stage6Env.current;
+  if ((mode === 'staging' || mode === 'production') && publicOrigin &&
+      publicOrigin.startsWith('https://') &&
+      String(req.get('Host') || '').toLowerCase() === new URL(publicOrigin).host) {
+    res.set('Strict-Transport-Security', 'max-age=31536000');
+  }
+  next();
+});
+// Existing public/native CORS origins remain readable, but credentialed browser
+// requests are authorized only from the ONE explicitly configured WA origin.
+app.use(cors((req, callback) => {
+  const origin = req.get('Origin');
+  const browserAllowed = Boolean(origin && stage6Env.current.allowedOrigins.includes(origin));
+  const legacyAllowed = Boolean(origin && stage6Env.LEGACY_CORS_ORIGINS.includes(origin));
+  callback(null, {
+    origin: browserAllowed || legacyAllowed ? origin : false,
+    credentials: browserAllowed,
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-FT-Page-Token'],
+  });
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -54,14 +87,14 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'httpdocs'), {
   maxAge: '1d', // Keep caching for ordinary static assets
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.html')) {
-      // Always revalidate HTML so development changes appear on normal refresh.
+    // Revalidate version-sensitive assets, while keeping ordinary assets cacheable.
+    if (/\.(?:html|js|mjs|css)$/i.test(filePath) || path.basename(filePath) === 'manifest.json') {
       res.set('Cache-Control', 'no-cache');
-    } else if (filePath.endsWith('manifest.json')) {
+    }
+    if (path.basename(filePath) === 'manifest.json') {
       res.set('Content-Type', 'application/manifest+json');
-    } else if (filePath.endsWith('sw.js')) {
+    } else if (path.basename(filePath) === 'sw.js') {
       res.set('Content-Type', 'application/javascript');
-      res.set('Cache-Control', 'no-cache'); // Prevent caching service worker
     }
   }
 }));
@@ -71,15 +104,28 @@ logger.info('Middleware setup complete: CORS, JSON parsing, URL-encoded parsing,
 
 // Send Email Endpoint
 app.post('/send-email', async (req, res) => {
-  const { name, email, phone, subject, message } = req.body;
+  // Validate form input before invoking the email template or delivery service.
+  // The public response shape remains {status, message} for Contact Us.
+  const input = req.body || {};
+  const { name, email, phone, subject, message } = input;
+  const required = [name, email, subject, message];
+  if (required.some(value => typeof value !== 'string' || !value.trim()) ||
+      (phone != null && typeof phone !== 'string')) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'All required fields must be filled.',
+    });
+  }
 
   try {
     const response = await sendEmail({ name, email, phone, subject, message });
     res.json(response);
-  } catch (error) {
+  } catch (_) {
+    // Do not expose unexpected JavaScript, transport, or provider error messages.
+    logger.error('Contact form request failed (details omitted)');
     res.status(400).json({
       status: 'error',
-      message: error.message,
+      message: 'Unable to send your message at this time.',
     });
   }
 });
@@ -87,12 +133,47 @@ app.post('/send-email', async (req, res) => {
 // Root route to serve home.html for PWA
 app.get('/', (req, res) => {
   logger.info('Root endpoint hit, serving home.html');
+  res.set('Cache-Control', 'no-cache');
   res.sendFile(path.join(__dirname, 'httpdocs', 'home.html'));
 });
 
 // API routes
-app.use('/users', userRoutes);
-app.use('/subscriptions', subscriptionRoutes);
+// Stage 6 R08/R16: prevent storage of authentication and account responses,
+// including failures returned before individual route handlers execute.
+app.use('/users', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+}, userRoutes);
+// Stage 6 R16: subscription/account entitlement responses must not be stored,
+// including authentication and authorization failures.
+app.use('/subscriptions', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+}, subscriptionRoutes);
+// Stage 6 administrator designations and one-time transfer completion.
+// The transfer routes enforce their own signed-session and origin requirements.
+app.use('/admin-management', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+}, adminManagementRoutes);
+// Stage 6 R16: prevent storage of personal, admin, and native API responses.
+// Apply before the routers so their 200/401/403/error responses are covered.
+// Keep static assets and unrelated public routes on their existing cache policy.
+app.use([
+  '/notifications',
+  '/track',
+  '/tnna',
+  '/weights',
+  '/activities',
+  '/weightActivities',
+  '/interestEarned',
+  '/budget',
+  '/familytree',
+  '/etf'
+], (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use('/notifications', notificationRoutes);
 app.use('/track', trackRoutes);
 app.use('/tnna', tnnaRoutes);
@@ -129,26 +210,61 @@ app.use('/api/geocode', require('./routes/geocode'));
 
 // Catch-all route for undefined endpoints
 app.use((req, res) => {
-  const errorMessage = `404 - Not Found - ${req.originalUrl}`;
-  logger.error(errorMessage);
+  // Do not log raw URLs: query strings and path segments may contain security tokens.
+  logger.error('404 - Not Found (request URL omitted)');
   res.status(404).json({ error: 'Endpoint not found' });
 });
 
 // Centralized Error-Handling Middleware
 app.use((err, req, res, next) => {
-  logger.error(`Error: ${err.message}`);
-  const statusCode = err.status || 500;
+  // Error messages can contain URLs, tokens, or other untrusted details.
+  // Preserve the HTTP status for diagnostics without persisting the message.
+  const statusCode = Number.isInteger(err && err.status) && err.status >= 400 && err.status <= 599
+    ? err.status
+    : 500;
+  logger.error(`Request error (HTTP ${statusCode}; message omitted)`);
+
+  // Once headers are committed, delegate to Express rather than sending twice.
+  if (res.headersSent) return next(err);
+
+  // Body parsers run before route-specific cache guards. Protect early failures
+  // for the same sensitive API prefixes without changing public/static caching.
+  const protectedPrefixes = [
+    '/users', '/subscriptions', '/admin-management', '/notifications', '/track',
+    '/tnna', '/weights', '/activities', '/weightActivities', '/interestEarned',
+    '/budget', '/familytree', '/etf'
+  ];
+  const requestPath = req && typeof req.path === 'string' ? req.path : '';
+  if (protectedPrefixes.some(prefix => requestPath === prefix || requestPath.startsWith(`${prefix}/`))) {
+    res.set('Cache-Control', 'no-store');
+  }
+
+  // Only deliberately marked 4xx errors may expose their bounded public text.
+  // Status alone is never evidence that an exception message is safe.
+  const expectedClientError = statusCode < 500 && isExpectedClientError(err);
+  const publicMessage = statusCode >= 500
+    ? 'Internal Server Error'
+    : (expectedClientError && typeof err.message === 'string' && err.message
+      ? err.message : 'Request failed');
   res.status(statusCode).json({
     error: {
-      message: err.message || 'Internal Server Error',
+      message: publicMessage,
     },
   });
 });
 
-// Start the server
-app.listen(port, () => {
-  logger.info(`Server running at http://localhost:${port}`);
-  console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`Server is running on port ${port}`);
-  console.log(`Server logs are located at: ${logDirectory}`);
+// Do not listen or start maintenance until connected DB identity and UTC are proven.
+async function start() {
+  await dbReady;
+  await stage6Env.verifyDatabaseIdentity(rateCleanupPool);
+  app.listen(port, () => {
+    resetRateCleanup.start(rateCleanupPool, logger);
+    logger.info(`Server running at http://localhost:${port} (WA_ENV=${stage6Env.current.mode}; database identity verified)`);
+    console.log(`Stage 6 environment: ${stage6Env.current.mode}; database identity verified`);
+  });
+}
+start().catch(err => {
+  // Never expose underlying database or startup exception details in hosted logs.
+  console.error('Stage 6 startup refused (details omitted)');
+  rateCleanupPool.end().catch(()=>{}).finally(()=>{ process.exitCode=1; });
 });

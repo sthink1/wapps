@@ -16,8 +16,10 @@ function escapeHtml(value) {
 
 // Function to send email
 const sendEmail = async ({ name, email, phone, subject, message }) => {
-  // Validate required fields
-  if (!name || !email || !subject || !message) {
+  // Keep the helper safe when called independently of the /send-email route.
+  if ([name, email, subject, message].some(value =>
+      typeof value !== 'string' || !value.trim()) ||
+      (phone != null && typeof phone !== 'string')) {
     throw new Error('All required fields must be filled.');
   }
 
@@ -33,11 +35,11 @@ Message: ${message}
   // Create HTML version
   const htmlBody = `
 <h2>Contact Form Submission</h2>
-<p><strong>Name:</strong> ${name}</p>
-<p><strong>Email:</strong> ${email}</p>
-<p><strong>Phone:</strong> ${phone || 'N/A'}</p>
-<p><strong>Subject:</strong> ${subject}</p>
-<p><strong>Message:</strong><br>${message.replace(/\n/g, '<br>')}</p>
+<p><strong>Name:</strong> ${escapeHtml(name)}</p>
+<p><strong>Email:</strong> ${escapeHtml(email)}</p>
+<p><strong>Phone:</strong> ${escapeHtml(phone || 'N/A')}</p>
+<p><strong>Subject:</strong> ${escapeHtml(subject)}</p>
+<p><strong>Message:</strong><br>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
   `.trim();
 
   try {
@@ -50,14 +52,14 @@ Message: ${message}
       html: htmlBody,     // rich HTML version
     });
 
-    logger.info(`Contact form email sent from ${email}`);
+    logger.info('Contact form email sent');
 
     return {
       status: 'success',
       message: `Thank you, ${name}! Your message has been sent successfully.`,
     };
   } catch (error) {
-    logger.error(`Failed to send email: ${error.message}`);
+    logger.error('Contact form email delivery failed (details omitted)');
     throw new Error('Unable to send your message at this time.');
   }
 };
@@ -110,14 +112,14 @@ If you did not attempt to log in, please ignore this email.
       html: htmlBody,
     });
 
-    logger.info(`Login verification code sent to ${email}`);
+    logger.info('Login verification code sent');
 
     return {
       status: 'success',
       message: 'Verification code sent to your email.',
     };
   } catch (error) {
-    logger.error(`Failed to send verification code: ${error.message}`);
+    logger.error('Login verification email delivery failed (details omitted)');
     throw new Error('Unable to send verification code at this time.');
   }
 };
@@ -243,10 +245,10 @@ const sendNotificationEmail = async ({
       html: htmlBody,
     });
 
-    logger.info(`Notification email sent to ${email} (${category})`);
+    logger.info('Notification email sent (recipient and category omitted)');
     return { status: 'success', message: 'Notification sent.' };
   } catch (error) {
-    logger.error(`Failed to send notification to ${email}: ${error.message}`);
+    logger.error('Notification email delivery failed (details omitted)');
     throw new Error('Unable to send notification at this time.');
   }
 };
@@ -263,7 +265,30 @@ const sendFamilyTreeNotification = async ({ email, subject, message, unsubscribe
   });
 };
 
+
+async function sendPasswordResetLink({email,username,resetUrl}) {
+  if(!email||!resetUrl)throw new Error('Password reset delivery information missing');
+  const {error}=await resend.emails.send({
+    from: `${process.env.MAIL_FROM_NAME} <${process.env.MAIL_FROM_ADDRESS}>`,
+    to: email,
+    subject: 'Wonderful Apps — Reset your password',
+    text: `Hello ${username},\n\nReset your password with this link (valid for 30 minutes):\n${resetUrl}\n\nIf you did not request this, ignore the message.`,
+    html: `<p>Hello ${escapeHtml(username)},</p><p>Use this link within 30 minutes to reset your password:</p><p><a href="${escapeHtml(resetUrl)}">Reset Password</a></p><p>If you did not request this, ignore the message.</p>`
+  });
+  if(error)throw Error('Unable to send password reset email');
+}
+async function sendPasswordChangedNotice({email,username}){
+  const {error}=await resend.emails.send({
+    from: `${process.env.MAIL_FROM_NAME} <${process.env.MAIL_FROM_ADDRESS}>`,
+    to:email,subject:'Wonderful Apps — Password changed',
+    text:`Hello ${username},\n\nYour Wonderful Apps password was changed. If you did not make this change, contact support immediately.`,
+    html:`<p>Hello ${escapeHtml(username)},</p><p>Your Wonderful Apps password was changed. If this was not you, contact support immediately.</p>`
+  });
+  if(error)throw Error('Unable to send password change notice');
+}
 module.exports = {
+  sendPasswordResetLink,
+  sendPasswordChangedNotice,
   sendEmail,
   sendVerificationCode,
   sendNotificationEmail,

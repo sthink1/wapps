@@ -127,7 +127,8 @@
             box-shadow: 1px 1px 2px rgba(0, 0, 0, 0.45);
         }
 
-        .app-buttons .restricted-btn:disabled {
+        .app-buttons .restricted-btn:disabled,
+        .other-buttons button:disabled {
             background-color: #999;
             color: #eee;
             cursor: not-allowed;
@@ -432,7 +433,8 @@
 
         <div class="button-group">
             <a href="login.html"><button>Login</button></a>
-            <a href="register.html"><button>Register</button></a>
+            <a href="register.html"><button>Create Account</button></a>
+            <a id="changePasswordLink" href="changePassword.html" style="display:none"><button type="button">Change Password</button></a>
             <button id="logoutBtn">Logout</button>
         </div>
 
@@ -446,6 +448,7 @@
                 <div class="app-row">
                     <button
                         class="restricted-btn"
+                        disabled
                         data-app-key="weigh_in"
                         data-page="weighIn.html"
                     >
@@ -466,6 +469,7 @@
                 <div class="app-row">
                     <button
                         class="restricted-btn"
+                        disabled
                         data-app-key="loan_payment"
                         data-page="amortization.html"
                     >
@@ -486,6 +490,7 @@
                 <div class="app-row">
                     <button
                         class="restricted-btn"
+                        disabled
                         data-app-key="property_info"
                         data-page="propertyInfo.html"
                     >
@@ -506,6 +511,7 @@
                 <div class="app-row">
                     <button
                         class="restricted-btn"
+                        disabled
                         data-app-key="interest_earned"
                         data-page="InterestEarned.html"
                     >
@@ -526,6 +532,7 @@
                 <div class="app-row">
                     <button
                         class="restricted-btn"
+                        disabled
                         data-app-key="town_notice"
                         data-page="TownNotice.html"
                     >
@@ -546,6 +553,7 @@
                 <div class="app-row">
                     <button
                         class="restricted-btn"
+                        disabled
                         data-app-key="etf_investing"
                         data-page="etf.html"
                     >
@@ -567,6 +575,7 @@
                 <div class="app-row">
                     <button
                         class="restricted-btn"
+                        disabled
                         data-app-key="budget"
                         data-page="budget.html"
                     >
@@ -587,6 +596,7 @@
                 <div class="app-row">
                     <button
                         class="restricted-btn"
+                        disabled
                         data-app-key="family_tree"
                         data-page="FamilyTree.html"
                     >
@@ -615,6 +625,7 @@
             <div class="button-group other-buttons">
                 <button
                     id="subscriptionBtn"
+                    disabled
                     data-page="subscription.html"
                 >
                     Subscription
@@ -622,6 +633,7 @@
 
                 <button
                     id="notificationsBtn"
+                    disabled
                     data-page="notificationPreferences.html"
                 >
                     Notifications
@@ -629,6 +641,7 @@
 
                 <button
                     class="restricted-btn"
+                        disabled
                     data-page="ContactUs.html"
                 >
                     Contact Us
@@ -757,6 +770,7 @@
         </table>
     </footer>
 
+    <script src="js/waPlatform.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
@@ -819,14 +833,14 @@
 
         // Helper function to check if user is logged in.
         function isUserLoggedIn() {
-            return localStorage.getItem('token') !== null;
+            return window.waHomeAuthenticated === true;
         }
 
         // Helper function to check if user is admin.
         async function isUserAdmin() {
             const token = localStorage.getItem('token');
 
-            if (!token) {
+            if (!window.waHomeAuthenticated || !token) {
                 return false;
             }
 
@@ -1040,7 +1054,8 @@
         });
 
         async function loadSubscriptionAccess() {
-            const token = localStorage.getItem('token');
+            const token = window.waHomeAuthenticated === true
+                ? localStorage.getItem('token') : null;
 
             const statusDisplay =
                 document.getElementById('subscriptionStatus');
@@ -1049,6 +1064,10 @@
                 statusDisplay.textContent = '';
                 return;
             }
+
+            // Do not display previously verified subscription details
+            // while a new authorization lookup is pending.
+            statusDisplay.textContent = '';
 
             try {
                 const response = await fetch(
@@ -1061,9 +1080,11 @@
                 );
 
                 if (!response.ok) {
-                    throw new Error(
-                        'Unable to load subscription status.'
-                    );
+                    if (response.status === 401) {
+                        window.waHomeAuthenticated = false;
+                        localStorage.removeItem('token');
+                    }
+                    throw new Error('Unable to load subscription status.');
                 }
 
                 const data = await response.json();
@@ -1079,14 +1100,23 @@
                         statusDisplay.textContent =
                             'Administrator | All applications available';
                     } else {
-                        const expires =
-                            subscription.effectiveEndDate ||
-                            'No expiration';
+                        const expires = subscription.accessType === 'DEVELOPMENT_TRIAL'
+                            ? 'When Development Ends'
+                            : (subscription.effectiveEndDate || 'No Expiration');
 
                         statusDisplay.textContent =
                             `Plan: ${subscription.planName} | ` +
                             `Access Expires: ${expires}`;
                     }
+                }
+
+                // Contact Us has no subscription app key, but it still must
+                // remain disabled until this authenticated lookup succeeds.
+                const contactUsButton = document.querySelector(
+                    '.restricted-btn[data-page="ContactUs.html"]'
+                );
+                if (contactUsButton) {
+                    contactUsButton.disabled = false;
                 }
 
                 data.apps.forEach(app => {
@@ -1128,6 +1158,14 @@
                     }
                 });
             } catch (error) {
+                // Fail closed and remove stale subscription information when
+                // permissions cannot be verified (network failure or HTTP error).
+                statusDisplay.textContent =
+                    'Subscription status unavailable — application access cannot be verified.';
+                document.querySelectorAll('.restricted-btn').forEach(button => {
+                    button.disabled = true;
+                    button.title = 'Application access could not be verified.';
+                });
                 console.error(
                     'Subscription status error:',
                     error
@@ -1169,7 +1207,67 @@
         document.addEventListener(
             'DOMContentLoaded',
             async function() {
+                // A cached Home page can be displayed without its external
+                // authentication module (e.g., an older service worker offline).
+                // Keep all restricted buttons disabled and describe the outage.
+                if (!window.WA?.session?.restore) {
+                    window.waHomeAuthenticated = false;
+                    document.getElementById('userDisplay').textContent =
+                        navigator.onLine === false || localStorage.getItem('token')
+                            ? 'Offline — session cannot be verified'
+                            : 'Session verification unavailable';
+                    document.getElementById('subscriptionStatus').textContent =
+                        'Application access unavailable while offline';
+                    document.getElementById('changePasswordLink').style.display = 'none';
+                    return;
+                }
+
+                const waRestore = await WA.session.restore();
+                // Offline is an unavailable state even when no token exists.
+                // A missing/expired credential is not proof of connectivity.
+                const browserOffline = navigator.onLine === false;
+                const sessionUnverified = browserOffline ||
+                    (!waRestore.authenticated &&
+                     ['network', 'server_error', 'restore_unavailable']
+                         .includes(waRestore.reason));
+                // Trust the server-backed session check, not a decoded stale JWT.
+                window.waHomeAuthenticated = waRestore.authenticated === true;
+                // Only a verified server-side WebSessionT.IsRemembered value may
+                // trigger the KMLI label. Failure to read it never means KMLI.
+                window.waHomeKMLI = false;
+                if (window.waHomeAuthenticated) {
+                    try {
+                        const sessionInfo = await WA.api.json('/users/session-status', { cache: 'no-store' });
+                        window.waHomeKMLI = sessionInfo.keepMeLoggedIn === true;
+                    } catch (_) {
+                        // Optional display metadata: never show an unverified KMLI label.
+                    }
+                }
+                if (!waRestore.authenticated && waRestore.reason === 'restore_unavailable') console.warn('WA session restoration unavailable.');
                 await loadSubscriptionAccess();
+                if (sessionUnverified) {
+                    document.getElementById('subscriptionStatus').textContent =
+                        'Application access unavailable while offline';
+                }
+                // The Other controls also start disabled until this check completes.
+                // When the browser is online, their existing click handlers
+                // show Login Required for a signed-out visitor.
+                if (!sessionUnverified) {
+                    document.getElementById('subscriptionBtn').disabled = false;
+                    document.getElementById('notificationsBtn').disabled = false;
+                }
+                // Restore the pre-R10-14 signed-out experience: visitors can
+                // select an application and receive the Login Required dialog.
+                // The click handler checks server-verified authentication before
+                // any navigation. Only confirmed signed-out states get this UI;
+                // temporary outages retain the default-disabled safeguards.
+                if (!waRestore.authenticated && !sessionUnverified &&
+                    ['explicit_logout', 'login_required'].includes(waRestore.reason)) {
+                    document.querySelectorAll('.restricted-btn').forEach(button => {
+                        button.disabled = false;
+                        button.removeAttribute('title');
+                    });
+                }
 
                 /*
                  * Information controls do not require the user to enter
@@ -1317,13 +1415,15 @@
 
                 // User display and logout logic.
                 const token =
-                    localStorage.getItem('token');
+                    window.waHomeAuthenticated === true
+                    ? localStorage.getItem('token') : null;
 
                 const userDisplay =
                     document.getElementById(
                         'userDisplay'
                     );
 
+                document.getElementById('changePasswordLink').style.display = token ? '' : 'none';
                 if (token) {
                     const decodedToken =
                         getCurrentUser();
@@ -1331,6 +1431,14 @@
                     if (decodedToken) {
                         userDisplay.textContent =
                             `Logged in as: ${decodedToken.username}`;
+                        if (window.waHomeKMLI === true) {
+                            const kmliLabel = document.createElement('span');
+                            kmliLabel.textContent = 'with KMLI';
+                            kmliLabel.style.marginLeft = '8px';
+                            kmliLabel.style.fontSize = '0.85em';
+                            kmliLabel.style.opacity = '0.8';
+                            userDisplay.appendChild(kmliLabel);
+                        }
                     } else {
                         userDisplay.textContent =
                             'Not Logged In';
@@ -1340,22 +1448,26 @@
                         .getElementById('logoutBtn')
                         .addEventListener(
                             'click',
-                            () => {
-                                localStorage.removeItem(
-                                    'token'
-                                );
-
-                                alert(
-                                    'You have been logged out.'
-                                );
-
-                                window.location.href =
-                                    'home.html';
-                            }
+                            async () => {
+    const button = document.getElementById('logoutBtn');
+    button.disabled = true;
+    try {
+        const result = await WA.session.logout();
+        if (result.serverRevoked) {
+            alert('You have been logged out.');
+        } else {
+            alert('Signed out of this browser. Server logout could not be confirmed.');
+        }
+        window.location.href = 'home.html';
+    } finally {
+        button.disabled = false;
+    }
+}
                         );
                 } else {
-                    userDisplay.textContent =
-                        'Not Logged In';
+                    userDisplay.textContent = sessionUnverified
+                        ? 'Offline — session cannot be verified'
+                        : 'Not Logged In';
                 }
 
                 // Track page view.
@@ -1428,10 +1540,10 @@
                                     token: token
                                 };
 
-                                console.log(
-                                    'Sending time spent data:',
-                                    timeSpentData
-                                );
+                                console.log('Sending time spent data:', {
+                                    page: timeSpentData.page,
+                                    duration: timeSpentData.duration
+                                });
 
                                 fetch(
                                     `${BASE_URL}/track/log/time-spent`,

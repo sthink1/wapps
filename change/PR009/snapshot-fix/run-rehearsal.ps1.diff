@@ -1,0 +1,19 @@
+--- a/scripts/run-rehearsal.ps1
++++ b/scripts/run-rehearsal.ps1
+@@ -4,6 +4,16 @@
+ $runtime = 'C:\WA_Rehearsal\runtime\node.exe'
+ if ($root -ne 'C:\WA_Rehearsal\PR009') { throw 'Wrong rehearsal directory.' }
+ if ((Get-FileHash -LiteralPath $runtime -Algorithm SHA256).Hash -ne 'D702DAA815EABBFF763C7D3808E235CF031CF2CA70211B56847BC72F51E240E5') { throw 'Runtime mismatch.' }
++if ($Action -eq 'prepare') {
++    $marker = Join-Path $root 'snapshots-verified.json'
++    if (-not (Test-Path -LiteralPath $marker)) { throw 'Complete C2 snapshot verification before provisioning.' }
++    $evidence = Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json
++    if ($evidence.version -ne 2 -or @($evidence.snapshots).Count -ne 2) { throw 'Invalid C2 verification record.' }
++    foreach ($pair in @(@{Name='v9';Commit='d92ef54428f3d6cea6e4b28eaa5237a53c3b913e'},@{Name='v12';Commit='927bb3330218f4a5c763e827796e331ef4cfe1db'})) {
++        $match = @($evidence.snapshots | Where-Object { $_.name -eq $pair.Name -and $_.commit -eq $pair.Commit -and $_.files -gt 0 })
++        if ($match.Count -ne 1 -or -not (Test-Path (Join-Path $root "$($pair.Name)\server.js"))) { throw 'Incomplete C2 verification record.' }
++    }
++}
+ # Firewall verification is read-only; elevate only that child, not the data runner.
+ $verifier = Join-Path $PSScriptRoot 'verify-firewall.ps1'
+ $p = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$verifier`"" -Verb RunAs -Wait -PassThru

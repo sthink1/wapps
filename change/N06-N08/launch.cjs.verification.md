@@ -1,0 +1,19 @@
+# Original-to-final launcher verification
+
+## Baseline and authority
+
+Original: `scripts/launch.cjs` from the accepted November 27 PR010 rehearsal ZIP, not production source. The owner must confirm the installed original hash before replacement. Original SHA-256: `10df3b734a6091ad96f41867500096372df4ac4ea91900685fe0ed3429f9bdfd`. Final SHA-256: `d1dfa583da90aab4292698da40d96859f75f90d76186c68b8c8f3ae161a1a406`. Unified diff: `launch.cjs.diff`. Applied the diff to an independent copy of the original and compared the result byte-for-byte to the final delivered file: PASS.
+
+Consulted the preserved authoritative Google Drive root README, approved File Development and Delivery Process v1.1, Core Standards v1.0, Detailed Standards v0.4.1, and November 26 PR010 acceptance plan references; exact original launcher from earlier ZIP; v11 server and v12 server delivered sources, v12 GitHub login.html and Weights.html CDN references. No authoritative project changes. This revision is confined to the isolated rehearsal launcher. It does not certify the prior source against all standards.
+
+## Differences accounted for
+
+- Execution gate: restrict platform, exact dedicated executable path, Node 24.22.1 and PR010 root; replace physical disconnection acknowledgement with `FIREWALL-ISOLATED`. Verify exact hash of read-only PowerShell verifier, invoke it with UAC before loading WA, require non-elevated caller and successful exit. No elevated WA process. Fail closed on failure, cancellation or timeout. This is a deliberate new startup dependency.
+- Source existence check added; existing .env refusal and generated credential format checks retained. Environment cleanup retains the original OS allowlist exactly; all 27 explicit environment assignments retain the same values (independently compared). Existing local DB, origin, dummy providers and administrator settings unchanged. Formatting expanded for readability.
+- Original TCP guard moved into new `network-guards.cjs` with equivalent permitted destination and null handling. New guards force the pinned app.listen(port, callback) call to IPv4 loopback, deny other listener signatures, block ordinary subprocess APIs and direct DNS operations except literal loopback lookup, and set rehearsal-only CSP, no-referrer and DNS prefetch off headers. These headers intentionally alter browser behavior in rehearsal, not production. Exact v12 CDN paths admitted; no broad CDN or external connect allowlist. Policy may block unreviewed pages or dependencies; do not weaken blindly. Initial fixture showed Node internally calls DNS lookup even for literal listener IP; corrected by permitting that literal only. The independent fixture now passes.
+- Email substitution, accepted synthetic recipient, denial of other email operations, application require and startup logic preserved, with readable formatting and changed informational startup message. Existing session/database guard is not edited. No v11/v12 application source files changed.
+- No new dependencies or downloads at runtime beyond public browser CDN resources. No SQL, provisioning or firewall rule mutation included.
+
+## Verification and limitations
+
+See `test_evidence_N06_N08.md` and local acceptance plan. Windows PowerShell, UAC, actual rule matching, real WA startup and browser CSP enforcement cannot be executed in this Linux container; no pass claimed for them. JS guards and CSP are supplementary, not an adversarial sandbox. Real production data is excluded from this online acceptance. Future PR009/v9 requires separate launcher adaptation and data-handling approval. Rollback: stop WA, restore original launcher from owner backup, verify original hash, optionally remove new guard/verifier; use original disconnected gate. No rollback of existing firewall rules or DB necessary.

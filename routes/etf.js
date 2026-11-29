@@ -10,6 +10,18 @@ const { withTransaction, handleDbError, holidays } = require('../utils');
 const auth = require('../middleware/auth');
 const POLYGON_API_KEY = process.env.POLYGON_API_KEY;
 
+// Stage 6 R16: (be) identifies backend message origin, not safe disclosure.
+// Only errors explicitly created for client validation may be returned as HTTP 400.
+const etfClientErrors = new WeakSet();
+function etfClientError(message) {
+  const error = new Error(message);
+  etfClientErrors.add(error);
+  return error;
+}
+function isEtfClientError(error) {
+  return error !== null && typeof error === 'object' && etfClientErrors.has(error);
+}
+
 // Simple in-memory cache: userId + category → { data, timestamp }
 const compareCache = new Map();
 const CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes
@@ -96,7 +108,7 @@ router.post(
           [category, userId]
         );
         if (existing.length > 0) {
-          throw new Error("Category already exists (be)");
+          throw etfClientError("Category already exists (be)");
         }
         await connection.query(
           'INSERT INTO etfCategoryT (category, UserID) VALUES (?, ?)',
@@ -105,10 +117,10 @@ router.post(
         res.json({ message: "Category saved" });
       });
     } catch (err) {
-      if (err.message.endsWith("(be)")) {
+      if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
       }
-      logger.error(`POST /etf/category: ${err.message}`);
+      logger.error(`POST /etf/category: [details omitted]`);
       res.status(500).json({ message: "Server error (be)" });
     }
   }
@@ -125,7 +137,7 @@ router.get('/category', auth, async (req, res) => {
       res.json({ message: "Success", data: rows });
     });
   } catch (err) {
-    logger.error(`GET /etf/category: ${err.message}`);
+    logger.error(`GET /etf/category: [details omitted]`);
     res.status(500).json({ message: "Server error (be)" });
   }
 });
@@ -149,15 +161,15 @@ router.put(
           [category, categoryID, userId]
         );
         if (result.affectedRows === 0) {
-          throw new Error("Category not found (be)");
+          throw etfClientError("Category not found (be)");
         }
         res.json({ message: "Category updated" });
       });
     } catch (err) {
-      if (err.message.endsWith("(be)")) {
+      if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
       }
-      logger.error(`PUT /etf/category/:id: ${err.message}`);
+      logger.error(`PUT /etf/category/:id: [details omitted]`);
       res.status(500).json({ message: "Server error (be)" });
     }
   }
@@ -173,22 +185,22 @@ router.delete('/category/:id', auth, async (req, res) => {
         [categoryID, userId]
       );
       if (symbols[0].count > 0) {
-        throw new Error("Cannot delete category with existing symbols (be)");
+        throw etfClientError("Cannot delete category with existing symbols (be)");
       }
       const [result] = await connection.query(
         'DELETE FROM etfCategoryT WHERE etfCategoryID = ? AND UserID = ?',
         [categoryID, userId]
       );
       if (result.affectedRows === 0) {
-        throw new Error("Category not found (be)");
+        throw etfClientError("Category not found (be)");
       }
       res.json({ message: "Category deleted" });
     });
   } catch (err) {
-    if (err.message.endsWith("(be)")) {
+    if (isEtfClientError(err)) {
       return res.status(400).json({ message: err.message });
     }
-    logger.error(`DELETE /etf/category/:id: ${err.message}`);
+    logger.error(`DELETE /etf/category/:id: [details omitted]`);
     res.status(500).json({ message: "Server error (be)" });
   }
 });
@@ -212,7 +224,7 @@ router.post(
           [upperSymbol, userId]
         );
         if (existing.length > 0) {
-          throw new Error("Symbol already exists (be)");
+          throw etfClientError("Symbol already exists (be)");
         }
         let name = null;
         let listDate = null;
@@ -225,19 +237,19 @@ router.post(
             !response.data.results ||
             response.data.results.active !== true
           ) {
-            throw new Error("Symbol not found. Please check symbol entered.(be)");
+            throw etfClientError("Symbol not found. Please check symbol entered.(be)");
           }
           name = response.data.results.name;
           listDate = response.data.results.list_date || null;
           if (!name) {
-            throw new Error("Symbol not found. Please check symbol entered.(be)");
+            throw etfClientError("Symbol not found. Please check symbol entered.(be)");
           }
         } catch (err) {
-          if (err.response && err.response.status === 404) {
-            throw new Error("Symbol not found. Please check symbol entered.(be)");
+          if (isEtfClientError(err) || (err && err.response && err.response.status === 404)) {
+            throw etfClientError("Symbol not found. Please check symbol entered.(be)");
           }
-          logger.error(`Polygon validation error for ${upperSymbol}: ${err.message}`);
-          throw new Error("Symbol not found. Please check symbol entered.(be)");
+          logger.error(`Polygon validation error for [symbol omitted]: [details omitted]`);
+          throw err;
         }
         await connection.query(
           'INSERT INTO etfSymbolT (symbol, name, listDate, etfCategoryID, UserID) VALUES (?, ?, ?, ?, ?)',
@@ -246,10 +258,10 @@ router.post(
         res.json({ message: "Symbol saved", data: { symbol: upperSymbol, name, listDate } });
       });
     } catch (err) {
-      if (err.message.endsWith("(be)")) {
+      if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
       }
-      logger.error(`POST /etf/symbol: ${err.message}`);
+      logger.error(`POST /etf/symbol: [details omitted]`);
       return res.status(500).json({ message: "Server error (be)" });
     }
   }
@@ -268,7 +280,7 @@ router.get('/symbol', auth, async (req, res) => {
       res.json({ message: "Success", data: rows });
     });
   } catch (err) {
-    logger.error(`GET /etf/symbol: ${err.message}`);
+    logger.error(`GET /etf/symbol: [details omitted]`);
     res.status(500).json({ message: "Server error (be)" });
   }
 });
@@ -292,15 +304,15 @@ router.put(
           [etfCategoryID, symbolID, userId]
         );
         if (result.affectedRows === 0) {
-          throw new Error("Symbol not found (be)");
+          throw etfClientError("Symbol not found (be)");
         }
         res.json({ message: "Symbol updated" });
       });
     } catch (err) {
-      if (err.message.endsWith("(be)")) {
+      if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
       }
-      logger.error(`PUT /etf/symbol/:id: ${err.message}`);
+      logger.error(`PUT /etf/symbol/:id: [details omitted]`);
       res.status(500).json({ message: "Server error (be)" });
     }
   }
@@ -332,7 +344,7 @@ router.delete('/symbol/:id', auth, async (req, res) => {
       const totalSold   = parseFloat(sellRows[0].totalSold)   || 0;
 
       if (totalBought > totalSold) {
-        throw new Error("Cannot delete symbol with shares still in inventory (be)");
+        throw etfClientError("Cannot delete symbol with shares still in inventory (be)");
       }
 
       // Check for SELL activity within the last 7 years
@@ -348,7 +360,7 @@ router.delete('/symbol/:id', auth, async (req, res) => {
         [symbolID, userId, sevenYearsAgoStr]
       );
       if (recentSells[0].count > 0) {
-        throw new Error("Cannot delete symbol with sale activity within the last 7 years (be)");
+        throw etfClientError("Cannot delete symbol with sale activity within the last 7 years (be)");
       }
 
       const [result] = await connection.query(
@@ -356,15 +368,15 @@ router.delete('/symbol/:id', auth, async (req, res) => {
         [symbolID, userId]
       );
       if (result.affectedRows === 0) {
-        throw new Error("Symbol not found (be)");
+        throw etfClientError("Symbol not found (be)");
       }
       res.json({ message: "Symbol deleted" });
     });
   } catch (err) {
-    if (err.message.endsWith("(be)")) {
+    if (isEtfClientError(err)) {
       return res.status(400).json({ message: err.message });
     }
-    logger.error(`DELETE /etf/symbol/:id: ${err.message}`);
+    logger.error(`DELETE /etf/symbol/:id: [details omitted]`);
     res.status(500).json({ message: "Server error (be)" });
   }
 });
@@ -389,7 +401,7 @@ router.get('/compare', auth, async (req, res) => {
 
   const cached = compareCache.get(cacheKey);
   if (!bypassCache && cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-    logger.info(`Cache hit for ${cacheKey}`);
+    logger.info('ETF comparison cache hit (identifiers omitted)');
     let { current, past } = cached.data;
 
     const numRows = rows === 'all' ? current.length : parseInt(rows);
@@ -467,7 +479,7 @@ router.get('/compare', auth, async (req, res) => {
           });
           return map;
         } catch (err) {
-          logger.error(`Tiingo range failed for ${symbol}: ${err.message}`);
+          logger.error(`Tiingo range failed for [symbol omitted]: [details omitted]`);
           return new Map();
         }
       };
@@ -513,7 +525,7 @@ router.get('/compare', auth, async (req, res) => {
               );
               todayPrice = finnResp.data.c && finnResp.data.c > 0 ? finnResp.data.c : null;
             } catch (e) {
-              logger.warn(`Finnhub failed for ${symbol}: ${e.message}`);
+              logger.warn(`Finnhub failed for [symbol omitted]: [details omitted]`);
             }
           }
 
@@ -604,19 +616,41 @@ router.get('/compare', auth, async (req, res) => {
       res.json({ current, past });
     });
   } catch (err) {
-    logger.error(`GET /etf/compare failed: ${err.message} - Stack: ${err.stack}`);
+    logger.error(`GET /etf/compare failed: [details omitted] - Stack: [details omitted]`);
     res.status(500).json({ message: 'Server error fetching comparison data' });
   }
 });
 
 // ────────────────────────────────────────────────
-// GET /etf/config
+// GET /etf/config — retired for credential safety. Never return API keys to clients.
 router.get('/config', auth, (req, res) => {
-  res.json({
-    FINNHUB_API_KEY: process.env.FINNHUB_API_KEY,
-    POLYGON_API_KEY: process.env.POLYGON_API_KEY,
-    TIINGO_API_KEY:  process.env.TIINGO_API_KEY,
-  });
+  return res.status(410).json({ message: 'ETF API configuration is no longer available (be)' });
+});
+
+// GET /etf/finnhub-quote — server-side provider call; only quote data reaches clients.
+router.get('/finnhub-quote', auth, async (req, res) => {
+  const symbol = typeof req.query.symbol === 'string' ? req.query.symbol.trim().toUpperCase() : '';
+  if (!/^[A-Z0-9][A-Z0-9.\^-]{0,19}$/.test(symbol)) {
+    return res.status(400).json({ message: 'Invalid symbol (be)' });
+  }
+  if (!process.env.FINNHUB_API_KEY) {
+    logger.error('GET /etf/finnhub-quote: provider not configured (details omitted)');
+    return res.status(503).json({ message: 'Quote service unavailable (be)' });
+  }
+  try {
+    const response = await axios.get('https://finnhub.io/api/v1/quote', {
+      params: { symbol, token: process.env.FINNHUB_API_KEY },
+      timeout: 10000
+    });
+    const price = Number(response.data && response.data.c);
+    if (!Number.isFinite(price) || price <= 0) {
+      return res.status(404).json({ message: 'No valid price from Finnhub (be)' });
+    }
+    return res.json({ price, adjPrice: null });
+  } catch (error) {
+    logger.error('GET /etf/finnhub-quote: provider request failed (details omitted)');
+    return res.status(502).json({ message: 'Quote service unavailable (be)' });
+  }
 });
 
 // ────────────────────────────────────────────────
@@ -635,7 +669,7 @@ router.get('/tiingo-proxy', auth, async (req, res) => {
     );
     res.json(response.data);
   } catch (err) {
-    logger.error(`GET /etf/tiingo-proxy: ${err.message}`);
+    logger.error(`GET /etf/tiingo-proxy: [details omitted]`);
     res.status(500).json({ message: 'Tiingo proxy error' });
   }
 });
@@ -660,10 +694,10 @@ router.get('/polygon-proxy', auth, async (req, res) => {
     res.json({ adjClose, rawClose });
   } catch (err) {
     if (err.response?.status === 429) {
-      logger.error(`Polygon rate limit (429) for ${symbol} on ${date}`);
+      logger.error('Polygon rate limit (429; symbol and date omitted)');
       return res.status(429).json({ message: 'Polygon rate limit' });
     }
-    logger.error(`GET /etf/polygon-proxy: ${err.message}`);
+    logger.error(`GET /etf/polygon-proxy: [details omitted]`);
     res.status(500).json({ message: 'Polygon proxy error' });
   }
 });
@@ -690,7 +724,7 @@ router.get('/activity/symbols-by-category/:categoryId', auth, async (req, res) =
       res.json({ message: "Success", data: rows });
     });
   } catch (err) {
-    logger.error(`GET /etf/activity/symbols-by-category: ${err.message}`);
+    logger.error(`GET /etf/activity/symbols-by-category: [details omitted]`);
     res.status(500).json({ message: "Server error (be)" });
   }
 });
@@ -731,7 +765,7 @@ router.post(
           [etfSymbolID, etfCategoryID, userId]
         );
         if (symCheck.length === 0) {
-          throw new Error("Symbol not found for this category (be)");
+          throw etfClientError("Symbol not found for this category (be)");
         }
 
         const userEtfActivityID = await getNextUserSpecificID(userId, 'etfActivityT', 'UserEtfActivityID');
@@ -749,13 +783,13 @@ router.post(
         res.json({ message: msgType });
       });
     } catch (err) {
-      if (err.message.endsWith("(be)")) {
+      if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
       }
       if (err.code === 'ER_DUP_ENTRY') {
         return res.status(400).json({ message: "Duplicate entry (be)" });
       }
-      logger.error(`POST /etf/activity/buy: ${err.message}`);
+      logger.error(`POST /etf/activity/buy: [details omitted]`);
       res.status(500).json({ message: "Server error (be)" });
     }
   }
@@ -789,7 +823,7 @@ router.post(
           [etfSymbolID, etfCategoryID, userId]
         );
         if (symCheck.length === 0) {
-          throw new Error("Symbol not found for this category (be)");
+          throw etfClientError("Symbol not found for this category (be)");
         }
 
         // Verify user is not selling more shares than they hold
@@ -807,7 +841,7 @@ router.post(
         );
         const currentInventory = parseFloat(buyRows[0].totalBought) - parseFloat(sellRows[0].totalSold);
         if (parseFloat(Shares) > currentInventory) {
-          throw new Error(`Cannot sell more shares than held. Current inventory: ${currentInventory.toFixed(6)} (be)`);
+          throw etfClientError(`Cannot sell more shares than held. Current inventory: ${currentInventory.toFixed(6)} (be)`);
         }
 
         const userEtfActivityID = await getNextUserSpecificID(userId, 'etfActivityT', 'UserEtfActivityID');
@@ -823,13 +857,13 @@ router.post(
         res.json({ message: "Sale recorded" });
       });
     } catch (err) {
-      if (err.message.endsWith("(be)")) {
+      if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
       }
       if (err.code === 'ER_DUP_ENTRY') {
         return res.status(400).json({ message: "Duplicate entry (be)" });
       }
-      logger.error(`POST /etf/activity/sell: ${err.message}`);
+      logger.error(`POST /etf/activity/sell: [details omitted]`);
       res.status(500).json({ message: "Server error (be)" });
     }
   }
@@ -883,7 +917,7 @@ router.get('/activity/inventory', auth, async (req, res) => {
             );
             currentPrice = finnResp.data.c && finnResp.data.c > 0 ? finnResp.data.c : null;
           } catch (e) {
-            logger.warn(`Finnhub failed for ${row.symbol}: ${e.message}`);
+            logger.warn(`Finnhub failed for [symbol omitted]: [details omitted]`);
           }
         }
 
@@ -903,7 +937,7 @@ router.get('/activity/inventory', auth, async (req, res) => {
               currentPrice = (!isNaN(adj) && adj > 0) ? adj : (!isNaN(raw) && raw > 0 ? raw : null);
             }
           } catch (e) {
-            logger.warn(`Tiingo fallback failed for ${row.symbol}: ${e.message}`);
+            logger.warn(`Tiingo fallback failed for [symbol omitted]: [details omitted]`);
           }
         }
 
@@ -937,7 +971,7 @@ router.get('/activity/inventory', auth, async (req, res) => {
       res.json({ message: "Success", data: inventoryData });
     });
   } catch (err) {
-    logger.error(`GET /etf/activity/inventory: ${err.message}`);
+    logger.error(`GET /etf/activity/inventory: [details omitted]`);
     res.status(500).json({ message: "Server error (be)" });
   }
 });
@@ -1027,7 +1061,7 @@ router.get('/activity/sales-report', auth, async (req, res) => {
       res.json({ message: "Success", data: salesData, rangeStart, rangeEnd });
     });
   } catch (err) {
-    logger.error(`GET /etf/activity/sales-report: ${err.message}`);
+    logger.error(`GET /etf/activity/sales-report: [details omitted]`);
     res.status(500).json({ message: "Server error (be)" });
   }
 });
@@ -1064,7 +1098,7 @@ router.get('/activity/transactions', auth, async (req, res) => {
       res.json({ message: "Success", data: rows });
     });
   } catch (err) {
-    logger.error(`GET /etf/activity/transactions: ${err.message}`);
+    logger.error(`GET /etf/activity/transactions: [details omitted]`);
     res.status(500).json({ message: "Server error (be)" });
   }
 });
@@ -1099,7 +1133,7 @@ router.put(
           [activityId, userId]
         );
         if (txRow.length === 0) {
-          throw new Error("Transaction not found (be)");
+          throw etfClientError("Transaction not found (be)");
         }
         const tx = txRow[0];
 
@@ -1122,11 +1156,11 @@ router.put(
             const newInventory = parseFloat(buyRows[0].totalBought) + shareDiff
                                - parseFloat(sellRows[0].totalSold);
             if (newInventory < 0) {
-              throw new Error("Cannot reduce shares: would make inventory negative (be)");
+              throw etfClientError("Cannot reduce shares: would make inventory negative (be)");
             }
           }
           if (!PurchaseCost) {
-            throw new Error("PurchaseCost required for BUY transaction (be)");
+            throw etfClientError("PurchaseCost required for BUY transaction (be)");
           }
           await connection.query(
             `UPDATE etfActivityT
@@ -1151,10 +1185,10 @@ router.put(
           const currentInventory = parseFloat(buyRows[0].totalBought)
                                  - (parseFloat(sellRows[0].totalSold) - parseFloat(tx.Shares));
           if (parseFloat(Shares) > currentInventory) {
-            throw new Error(`Cannot sell more shares than held. Available: ${currentInventory.toFixed(6)} (be)`);
+            throw etfClientError(`Cannot sell more shares than held. Available: ${currentInventory.toFixed(6)} (be)`);
           }
           if (!SalePrice) {
-            throw new Error("SalePrice required for SELL transaction (be)");
+            throw etfClientError("SalePrice required for SELL transaction (be)");
           }
           await connection.query(
             `UPDATE etfActivityT
@@ -1166,10 +1200,10 @@ router.put(
         res.json({ message: "Transaction updated" });
       });
     } catch (err) {
-      if (err.message.endsWith("(be)")) {
+      if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
       }
-      logger.error(`PUT /etf/activity/:id: ${err.message}`);
+      logger.error(`PUT /etf/activity/:id: [details omitted]`);
       res.status(500).json({ message: "Server error (be)" });
     }
   }
@@ -1191,7 +1225,7 @@ router.delete('/activity/:id', auth, async (req, res) => {
         [activityId, userId]
       );
       if (txRow.length === 0) {
-        throw new Error("Transaction not found (be)");
+        throw etfClientError("Transaction not found (be)");
       }
       if (txRow[0].TransactionType === 'BUY') {
         const [buyRows] = await connection.query(
@@ -1209,7 +1243,7 @@ router.delete('/activity/:id', auth, async (req, res) => {
         const newInventory = parseFloat(buyRows[0].totalBought) - parseFloat(txRow[0].Shares)
                            - parseFloat(sellRows[0].totalSold);
         if (newInventory < 0) {
-          throw new Error("Cannot delete purchase: would make inventory negative (be)");
+          throw etfClientError("Cannot delete purchase: would make inventory negative (be)");
         }
       }
       const [result] = await connection.query(
@@ -1217,15 +1251,15 @@ router.delete('/activity/:id', auth, async (req, res) => {
         [activityId, userId]
       );
       if (result.affectedRows === 0) {
-        throw new Error("Transaction not found (be)");
+        throw etfClientError("Transaction not found (be)");
       }
       res.json({ message: "Transaction deleted" });
     });
   } catch (err) {
-    if (err.message.endsWith("(be)")) {
+    if (isEtfClientError(err)) {
       return res.status(400).json({ message: err.message });
     }
-    logger.error(`DELETE /etf/activity/:id: ${err.message}`);
+    logger.error(`DELETE /etf/activity/:id: [details omitted]`);
     res.status(500).json({ message: "Server error (be)" });
   }
 });

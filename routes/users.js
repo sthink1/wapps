@@ -6,8 +6,15 @@ const { pool } = require('../dbConnection');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { handleDbError } = require('../utils');
-const { sendVerificationCode } = require('../send_email');
+const { sendVerificationCode, sendPasswordResetLink, sendPasswordChangedNotice } = require('../send_email');
 const crypto = require('crypto');
+const sessions = require('../services/browserSession');
+const { isExpectedClientError } = require('../services/stage6ExpectedClientError');
+const fence = require('../services/credentialFence');
+const loginLimiter = require('../services/loginLimiter');
+const loginIpLimiter = require('../services/loginIpLimiter');
+const loginVerification = require('../services/loginVerification');
+const auth = require('../middleware/auth');
 const { getOrCreateDevelopmentTrial } = require('../services/subscriptionService');
 const { getActiveConsentVersion, logConsent } = require('../services/notificationService');
 
@@ -177,6 +184,7 @@ router.post('/register', [
             ]
         );
 
+        await c.query('INSERT INTO UserSecurityT (UserID,SecurityVersion,UpdatedAt) VALUES (?,1,UTC_TIMESTAMP())',[userID]);
         await c.commit();
 
         // Registration does not log the user in. The user must complete the
@@ -190,164 +198,329 @@ router.post('/register', [
     }
 });
 
+// Shared password authentication for WA and TNNA. Rate decisions, password
+// validation and email reservation are serialized by the account fence.
 router.post('/login', async (req, res) => {
-    const { username, password } = req.body;
-
+    const { username, password } = req.body || {};
+    const invalidCredentials = () => res.status(401).json({
+        error: 'Invalid credentials or login temporarily restricted. Please try again later.'
+    });
     try {
-        const [results] = await pool.query('SELECT * FROM UsersT WHERE UserName = ?', [username]);
-        if (results.length === 0) {
-            return res.status(401).json({ error: 'Invalid credentials' });
+        // Count every request with verified IP provenance before account lookup.
+        // Reuse the existing generic 401 contract for both WA and TNNA.
+        if (!await loginIpLimiter.allow(pool, req)) {
+            return invalidCredentials();
         }
-
-        const user = results[0];
-        const match = await bcrypt.compare(password, user.PasswordHash);
-        if (!match) {
-            return res.status(401).json({ error: 'Invalid credentials' });
+        if (typeof username !== 'string' || username.length === 0 || username.length > 50 ||
+            typeof password !== 'string' || password.length === 0) {
+            return invalidCredentials();
         }
-
-        // Credentials are valid - generate 6-digit verification code
-        const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
-        const tempToken = crypto.randomBytes(32).toString('hex');
-        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
-
-        // Store verification code in database
-        await pool.query(
-            'INSERT INTO LoginVerificationT SET UserID = ?, VerificationCode = ?, TempToken = ?, ExpiresAt = ?, IsVerified = 0',
-            [user.UserID, verificationCode, tempToken, expiresAt]
+        const [results] = await pool.query(
+            'SELECT UserID FROM UsersT WHERE UserName = ? LIMIT 1', [username]
         );
+        if (results.length !== 1) {
+            // No account counter row is created for arbitrary nonexistent usernames.
+            return invalidCredentials();
+        }
 
-        // Send verification code via email
+        const c = await pool.getConnection();
+        let user;
+        let verificationCode;
+        let tempToken;
+        try {
+            await c.beginTransaction();
+            const version = await fence.lock(c, results[0].UserID);
+            const [fresh] = await c.query(
+                `SELECT UserID, UserName, Email, PasswordHash FROM UsersT
+                 WHERE UserID = ? AND UserName = ? LIMIT 1 FOR UPDATE`,
+                [results[0].UserID, username]
+            );
+            if (fresh.length !== 1) {
+                await c.rollback();
+                return invalidCredentials();
+            }
+            user = fresh[0];
+            const rate = await loginLimiter.load(c, user.UserID);
+            if (!loginLimiter.passwordAllowed(rate)) {
+                await c.commit();
+                return invalidCredentials();
+            }
+            if (!await bcrypt.compare(password, user.PasswordHash)) {
+                await loginLimiter.recordPasswordFailure(c, rate);
+                await c.commit();
+                return invalidCredentials();
+            }
+            if (!loginLimiter.emailAllowed(rate)) {
+                await c.commit();
+                return res.status(429).json({
+                    error: 'Too many verification-code requests. Please wait up to 15 minutes and try again.'
+                });
+            }
+
+            verificationCode = crypto.randomInt(100000, 1000000).toString();
+            tempToken = crypto.randomBytes(32).toString('hex');
+            // Reserve an issuance before sending mail. Failed or uncertain
+            // delivery does not refund the quota; challenge insert is atomic.
+            await loginLimiter.reserveEmail(c, rate);
+            await c.query(
+                `INSERT INTO LoginVerificationT
+                 (UserID, VerificationCode, TempToken, ExpiresAt, IsVerified, SecurityVersion, FailedAttempts)
+                 VALUES (?, ?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE), 0, ?, 0)`,
+                [user.UserID, verificationCode, tempToken, version]
+            );
+            await c.commit();
+        } catch (error) {
+            try { await c.rollback(); } catch (_) {}
+            throw error;
+        } finally {
+            c.release();
+        }
+
         try {
             await sendVerificationCode({
                 email: user.Email,
-                verificationCode: verificationCode,
+                verificationCode,
                 username: user.UserName
             });
         } catch (emailError) {
-            console.error('Email sending failed:', emailError.message);
+            console.error('Login verification email delivery failed (details omitted)');
             return res.status(500).json({ error: 'Failed to send verification code. Email service error.(be)' });
         }
 
-        // Return temporary token instead of final JWT
-        res.status(200).json({
+        return res.status(200).json({
             message: 'Verification code sent to your email.',
-            tempToken: tempToken,
+            tempToken,
             userId: user.UserID
         });
     } catch (error) {
-        console.error('Login error:', error.message);
-        handleDbError(error, res, 'Error during login');
+        console.error('Login operation failed (details omitted)');
+        return handleDbError(error, res, 'Error during login');
     }
 });
 
-router.post('/logout', (req, res) => {
-    res.status(200).json({ message: 'Logged out successfully' });
+router.post('/logout', auth, async (req,res)=>{
+  if(req.user.client!=='web')return res.status(403).json({error:'WEB_SESSION_REQUIRED'});
+  try { sessions.requireOrigin(req); } catch(e) { return res.status(403).json({error:'ORIGIN_NOT_ALLOWED'}); }
+  try { await sessions.revokeCurrent(pool,req.user);sessions.clearCookie(res,req);res.json({message:'Logged out successfully'}); }
+  catch(e){handleDbError(e,res,'Error logging out');}
 });
+
+router.post('/refresh-session',async(req,res)=>{
+  try { sessions.requireOrigin(req);const result=await sessions.rotate(pool,sessions.cookie(req));sessions.setCookie(res,req,result.refresh.secret,result.refresh.expires);res.set('Cache-Control','no-store');res.json({token:result.token}); }
+  catch(e){
+    // Preserve expected 4xx auth errors; never disclose unexpected 5xx details.
+    const status=Number.isInteger(e&&e.status)&&e.status>=400&&e.status<=599?e.status:503;
+    const publicError=status<500&&isExpectedClientError(e)&&e.message?e.message:'AUTH_SERVICE_UNAVAILABLE';
+    res.status(status).json({error:publicError});
+  }
+});
+
+router.get('/session-status', auth, async (req, res) => {
+  if (req.user.client !== 'web') return res.status(403).json({ error: 'WEB_SESSION_REQUIRED' });
+  res.set('Cache-Control', 'no-store');
+  try {
+    // Query the validated current session; never infer KMLI from browser storage.
+    const [rows] = await pool.query(
+      'SELECT IsRemembered FROM WebSessionT WHERE UserID=? AND SessionPublicID=? AND RevokedAt IS NULL LIMIT 1',
+      [req.user.userId, req.user.sessionPublicId]
+    );
+    if (rows.length !== 1) return res.status(401).json({ error: 'SESSION_INVALID' });
+    return res.json({
+      authenticated: true,
+      userId: req.user.userId,
+      username: req.user.username,
+      client: req.user.client,
+      keepMeLoggedIn: Number(rows[0].IsRemembered) === 1
+    });
+  } catch (error) {
+    return handleDbError(error, res, 'Error checking session status');
+  }
+});
+
+router.post('/change-password',auth,async(req,res)=>{
+  if(req.user.client!=='web')return res.status(403).json({error:'WEB_SESSION_REQUIRED'});
+  try {sessions.requireOrigin(req);}catch(e){return res.status(403).json({error:'ORIGIN_NOT_ALLOWED'});}
+  const {currentPassword,newPassword,confirmPassword}=req.body||{};
+  if(typeof currentPassword!=='string'||typeof newPassword!=='string'||newPassword.length<8||newPassword!==confirmPassword)
+    return res.status(400).json({error:'Current password and matching new password of at least eight characters required.'});
+  const c=await pool.getConnection();
+  try {
+    await c.beginTransaction();
+    await fence.lock(c,req.user.userId);
+    const [users]=await c.query('SELECT PasswordHash FROM UsersT WHERE UserID=? LIMIT 1 FOR UPDATE',[req.user.userId]);
+    if(!users.length||!(await bcrypt.compare(currentPassword,users[0].PasswordHash))){await c.rollback();return res.status(401).json({error:'Incorrect current password.'});}
+    if(await bcrypt.compare(newPassword,users[0].PasswordHash)){await c.rollback();return res.status(400).json({error:'New password must differ from current password.'});}
+    const passwordHash=await bcrypt.hash(newPassword,10);
+    await c.query('UPDATE UsersT SET PasswordHash=? WHERE UserID=?',[passwordHash,req.user.userId]);
+    await sessions.revokeAll(c,req.user.userId);
+    await c.commit();sessions.clearCookie(res,req);res.set('Cache-Control','no-store');
+    try{const [info]=await pool.query('SELECT Email,UserName FROM UsersT WHERE UserID=?',[req.user.userId]);if(info.length)await sendPasswordChangedNotice({email:info[0].Email,username:info[0].UserName});}
+    catch(mailErr){console.error('Password-change confirmation email failed (details omitted)');}
+    res.json({message:'Password changed. Please log in again.'});
+  } catch(e){try{await c.rollback();}catch(_){}handleDbError(e,res,'Error changing password');}
+  finally{c.release();}
+});
+
 
 router.post('/verify-code', async (req, res) => {
-    const { tempToken, verificationCode } = req.body;
-
-    if (!tempToken || !verificationCode) {
-        return res.status(400).json({ error: 'Temporary token and verification code are required.(be)' });
+    const { tempToken, verificationCode, keepMeLoggedIn = false } = req.body || {};
+    if (typeof tempToken !== 'string' || typeof verificationCode !== 'string') {
+        return res.status(400).json({ error: 'Verification required' });
     }
-
+    let c;
+    let issued;
+    let user;
     try {
-        // Find the verification record
-        const [verifications] = await pool.query(
-            'SELECT * FROM LoginVerificationT WHERE TempToken = ? AND IsVerified = 0 ORDER BY VerificationID DESC LIMIT 1',
-            [tempToken]
+        const candidate = await loginVerification.findCandidate(pool, tempToken);
+        if (!candidate) {
+            return res.status(401).json({ error: loginVerification.INVALID_MESSAGE });
+        }
+        c = await pool.getConnection();
+        await c.beginTransaction();
+        const verification = await loginVerification.verifyLocked(c, candidate, tempToken, verificationCode);
+        if (!verification.ok) {
+            // Commit a normal denial so an incorrect attempt cannot be refunded.
+            await c.commit();
+            return res.status(401).json({ error: verification.message });
+        }
+        const [users] = await c.query(
+            'SELECT UserID, UserName FROM UsersT WHERE UserID = ? LIMIT 1', [verification.userID]
         );
-
-        if (verifications.length === 0) {
-            return res.status(401).json({ error: 'Invalid or expired verification request.(be)' });
+        if (!users.length) {
+            await c.rollback();
+            return res.status(401).json({ error: loginVerification.INVALID_MESSAGE });
         }
-
-        const verification = verifications[0];
-
-        // Check if code has expired
-        const now = new Date();
-        if (now > new Date(verification.ExpiresAt)) {
-            return res.status(401).json({ error: 'Verification code has expired. Please log in again.(be)' });
+        user = users[0];
+        issued = await sessions.create(c, user, keepMeLoggedIn === true);
+        await c.commit();
+    } catch (error) {
+        if (c) {
+            try { await c.rollback(); } catch (_) {}
         }
-
-        // Check if code matches
-        if (verificationCode !== verification.VerificationCode) {
-            return res.status(401).json({ error: 'Invalid verification code.(be)' });
-        }
-
-        // Code is valid - mark as verified
-        await pool.query(
-            'UPDATE LoginVerificationT SET IsVerified = 1 WHERE VerificationID = ?',
-            [verification.VerificationID]
-        );
-
-        // Get user info
-        const [users] = await pool.query(
-            'SELECT UserID, UserName FROM UsersT WHERE UserID = ?',
-            [verification.UserID]
-        );
-
-        if (users.length === 0) {
-            return res.status(401).json({ error: 'User not found.(be)' });
-        }
-
-        const user = users[0];
-
-        // On the first successful login only, create the user's 30-day
-        // Platinum development entitlement. Existing subscriptions are never reset.
+        return handleDbError(error, res, 'Error during code verification');
+    } finally {
+        if (c) c.release();
+    }
+    if (issued.refresh) sessions.setCookie(res, req, issued.refresh.secret, issued.refresh.expires);
+    else sessions.clearCookie(res, req);
+    res.set('Cache-Control', 'no-store');
+    // Subscription work happens after security issuance; preserve previous redirect.
+    try {
         const entitlement = await getOrCreateDevelopmentTrial(user.UserID);
-
-        // Generate final JWT token with 8-hour expiration
-        const token = jwt.sign(
-            { userId: user.UserID, username: user.UserName },
-            process.env.JWT_SECRET,
-            { expiresIn: '8h' }
-        );
-
-        // First-time users see the subscription page so the development entitlement
-        // is explained. Expired users also go there so they can enter a promo code.
-        const redirectTo = entitlement.created || !entitlement.status.active
-            ? 'subscription.html'
-            : 'home.html';
-
-        res.status(200).json({
+        return res.json({
             message: 'Login successful',
-            token,
-            redirectTo,
+            token: issued.token,
+            redirectTo: entitlement.created || !entitlement.status.active ? 'subscription.html' : 'home.html',
             subscription: entitlement.status
         });
     } catch (error) {
-        handleDbError(error, res, 'Error during code verification');
+        return handleDbError(error, res, 'Error reading subscription after login');
     }
 });
 
-router.get('/is-admin', (req, res) => {
-    try {
-        // Extract token from Authorization header
-        const token = req.header('Authorization')?.replace('Bearer ', '');
-        
-        if (!token) {
-            return res.status(401).json({ error: 'Access denied. No token provided.' });
-        }
-
-        // Verify and decode the token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        
-        // Get admin username from environment variables
-        const adminUsername = process.env.ADMIN_USERNAME;
-        
-        if (!adminUsername) {
-            return res.status(500).json({ error: 'Admin username not configured.' });
-        }
-        
-        // Check if the current user is the admin
-        const isAdmin = decoded.username === adminUsername;
-        
-        res.status(200).json({ isAdmin, username: decoded.username });
-    } catch (error) {
-        console.error('Error checking admin status:', error.message);
-        res.status(401).json({ error: 'Invalid token or token verification failed.' });
+// Stage 6A — shared MySQL 5.5-compatible limiter; no in-memory counters.
+const resetLimiter = require('../services/passwordResetLimiter');
+const {clientIpForReset} = require('../services/passwordResetClientIp');
+function resetHash(v){return crypto.createHash('sha256').update(v,'utf8').digest('hex');}
+const GENERIC_RESET_MESSAGE='If an account matches, password reset instructions will be sent.';
+router.post('/forgot-password',async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  try {sessions.requireOrigin(req);}catch(_){return res.status(403).json({error:'ORIGIN_NOT_ALLOWED'});}
+  const email=String(req.body?.email||'').trim().toLowerCase();
+  if(!email||email.length>254)return res.status(200).json({message:GENERIC_RESET_MESSAGE});
+  const c=await pool.getConnection();let mail=null;
+  try {
+    await c.beginTransaction();
+    // Count requests even for unknown email addresses; keys never store raw PII.
+    // Keep counter increments committed even for blocked requests.
+    const allowed=await resetLimiter.allow(c,email,clientIpForReset(req));
+    if(!allowed){
+      await c.commit();
+      return res.status(200).json({message:GENERIC_RESET_MESSAGE});
     }
+    const [candidate]=await c.query('SELECT UserID FROM UsersT WHERE Email=? LIMIT 1',[email]);
+    let users=[], version=0;
+    if(candidate.length){
+      version=await fence.lock(c,candidate[0].UserID);
+      [users]=await c.query('SELECT UserID,UserName,Email FROM UsersT WHERE UserID=? AND Email=? LIMIT 1 FOR UPDATE',[candidate[0].UserID,email]);
+    }
+    if(users.length){
+      const user=users[0];const secret=crypto.randomBytes(48).toString('hex');
+      await c.query('UPDATE PasswordResetT SET RevokedAt=UTC_TIMESTAMP() WHERE UserID=? AND UsedAt IS NULL AND RevokedAt IS NULL',[user.UserID]);
+      await c.query('INSERT INTO PasswordResetT (UserID,TokenHash,CreatedAt,ExpiresAt,UsedAt,RevokedAt,SecurityVersion) VALUES (?,?,UTC_TIMESTAMP(),DATE_ADD(UTC_TIMESTAMP(),INTERVAL 30 MINUTE),NULL,NULL,?)',[user.UserID,resetHash(secret),version]);
+      mail={email:user.Email,username:user.UserName,secret};
+    }
+    await c.commit();
+  }catch(e){try{await c.rollback();}catch(_){}return handleDbError(e,res,'Error preparing password reset');}
+  finally{c.release();}
+  if(mail){
+    try{
+      const base=process.env.APP_PUBLIC_ORIGIN;
+      if(!base||!/^https?:\/\//.test(base))throw new Error('APP_PUBLIC_ORIGIN not configured');
+      const url=new URL('/forgotPassWord.html',base);url.searchParams.set('token',mail.secret);
+      await sendPasswordResetLink({email:mail.email,username:mail.username,resetUrl:url.toString()});
+    }catch(e){console.error('Password reset delivery failed (details omitted)');}
+  }
+  res.json({message:GENERIC_RESET_MESSAGE});
+});
+
+// Read-only status check for a link opened from the password-reset email.
+// Never consumes a token, changes a password, or discloses account details.
+router.post('/validate-reset-token',async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  try{sessions.requireOrigin(req);}catch(_){return res.status(403).json({error:'ORIGIN_NOT_ALLOWED'});}
+  const token=req.body?.token;
+  if(typeof token!=='string'||!/^[0-9a-f]{96}$/.test(token))
+    return res.status(401).json({valid:false});
+  try{
+    const [rows]=await pool.query(`SELECT p.PasswordResetID FROM PasswordResetT p JOIN UserSecurityT s ON s.UserID=p.UserID
+      WHERE p.TokenHash=? AND p.UsedAt IS NULL AND p.RevokedAt IS NULL
+      AND p.SecurityVersion>0 AND p.SecurityVersion=s.SecurityVersion
+      AND p.ExpiresAt>UTC_TIMESTAMP() LIMIT 1`,[resetHash(token)]);
+    if(!rows.length)return res.status(401).json({valid:false});
+    return res.json({valid:true});
+  }catch(e){return handleDbError(e,res,'Error validating password reset link');}
+});
+
+router.post('/reset-password',async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  try {sessions.requireOrigin(req);}catch(_){return res.status(403).json({error:'ORIGIN_NOT_ALLOWED'});}
+  const {token,newPassword,confirmPassword}=req.body||{};
+  if(typeof token!=='string'||!/^[0-9a-f]{96}$/.test(token)||typeof newPassword!=='string'||newPassword.length<8||newPassword!==confirmPassword)
+    return res.status(400).json({error:'Invalid reset link or password confirmation.'});
+  const c=await pool.getConnection();let userEmail=null;
+  try{
+    await c.beginTransaction();
+    const [candidate]=await c.query('SELECT UserID FROM PasswordResetT WHERE TokenHash=? LIMIT 1',[resetHash(token)]);
+    if(!candidate.length){await c.rollback();return res.status(401).json({error:'RESET_EXPIRED_OR_USED'});}
+    const current=await fence.lock(c,candidate[0].UserID);
+    const [rows]=await c.query(`SELECT p.PasswordResetID,p.UserID,p.SecurityVersion,u.Email,u.UserName,u.PasswordHash
+       FROM PasswordResetT p JOIN UsersT u ON u.UserID=p.UserID
+       WHERE p.TokenHash=? AND p.UsedAt IS NULL AND p.RevokedAt IS NULL AND p.ExpiresAt>UTC_TIMESTAMP() LIMIT 1 FOR UPDATE`,[resetHash(token)]);
+    if(!rows.length){await c.rollback();return res.status(401).json({error:'RESET_EXPIRED_OR_USED'});}
+    const row=rows[0];
+    if(row.UserID!==candidate[0].UserID||!fence.matches(row.SecurityVersion,current)){await c.rollback();return res.status(401).json({error:'RESET_EXPIRED_OR_USED'});}
+    if(await bcrypt.compare(newPassword,row.PasswordHash)){await c.rollback();return res.status(400).json({error:'New password must differ from current password.'});}
+    const passwordHash=await bcrypt.hash(newPassword,10);
+    await c.query('UPDATE UsersT SET PasswordHash=? WHERE UserID=?',[passwordHash,row.UserID]);
+    await c.query('UPDATE PasswordResetT SET UsedAt=UTC_TIMESTAMP() WHERE PasswordResetID=?',[row.PasswordResetID]);
+    await c.query('UPDATE PasswordResetT SET RevokedAt=UTC_TIMESTAMP() WHERE UserID=? AND UsedAt IS NULL AND RevokedAt IS NULL',[row.UserID]);
+    await sessions.revokeAll(c,row.UserID);
+    await c.commit();userEmail={email:row.Email,username:row.UserName};
+  }catch(e){try{await c.rollback();}catch(_){}return handleDbError(e,res,'Error resetting password');}
+  finally{c.release();}
+  sessions.clearCookie(res,req);
+  try{await sendPasswordChangedNotice(userEmail);}catch(e){console.error('Password change notice failed (details omitted)');}
+  res.json({message:'Password reset successful. Please log in again.'});
+});
+
+router.get('/is-admin',auth,async(req,res,next)=>{
+  if(req.user.client!=='web')return res.status(403).json({error:'WEB_SESSION_REQUIRED'});
+  try {
+    const status=await require('../services/administratorAccess').getAdministratorStatus(req.user);
+    if(!status.configuredUsername)return res.status(500).json({error:'Admin username not configured.'});
+    res.json({isAdmin:status.isAdmin,username:status.username});
+  } catch(e) { next(e); }
 });
 
 module.exports = router;

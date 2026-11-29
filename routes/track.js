@@ -5,18 +5,12 @@ const { pool } = require('../dbConnection');
 const auth = require('../middleware/auth');
 const { getStorageStats } = require('../r2Storage');
 
-function isAdminUser(user) {
-    if (!user) return false;
-    const adminUsername = String(process.env.ADMIN_USERNAME || '').trim().toLowerCase();
-    const username = String(user.username || '').trim().toLowerCase();
-    return Number(user.userId) === 1 || (adminUsername && username === adminUsername);
-}
-
-function requireAdmin(req, res, next) {
-    if (!isAdminUser(req.user)) {
-        return res.status(403).json({ error: 'Administrator access required.' });
-    }
-    next();
+async function requireAdmin(req, res, next) {
+    try {
+        const isAdmin = await require('../services/administratorAccess').isVerifiedAdministrator(req.user);
+        if (!isAdmin) return res.status(403).json({ error: 'Administrator access required.' });
+        next();
+    } catch (error) { next(error); }
 }
 
 function normalizePeriod(value) {
@@ -38,7 +32,7 @@ function dateClause(period, columnName) {
 
 function pageToAppKeySql(pageExpression) {
     return `CASE
-        WHEN ${pageExpression} = 'FamilyTree.html' OR ${pageExpression} LIKE 'FT%.html' THEN 'family_tree'
+        WHEN ${pageExpression} IN ('FamilyTree.html', 'FamilyTree2.html') OR ${pageExpression} LIKE 'FT%.html' THEN 'family_tree'
         WHEN ${pageExpression} IN ('weighIn.html', 'Weights.html', 'Activities.html') THEN 'weigh_in'
         WHEN ${pageExpression} = 'amortization.html' THEN 'loan_payment'
         WHEN ${pageExpression} = 'propertyInfo.html' THEN 'property_info'
@@ -342,7 +336,7 @@ async function loadCurrentPlans() {
             status: 'unavailable',
             source: 'Unavailable',
             plan: PLAN_DETAILS.database,
-            note: `Automatic database-size query failed: ${error.message}`
+            note: 'Automatic database-size query is temporarily unavailable.'
         }));
     }
 
@@ -384,7 +378,7 @@ async function loadCurrentPlans() {
                 status: 'unavailable',
                 source: 'Unavailable',
                 plan: PLAN_DETAILS.resend,
-                note: `Resend metrics are temporarily unavailable: ${error.message}`
+                note: 'Resend metrics are temporarily unavailable.'
             }));
         });
     }
@@ -422,7 +416,7 @@ async function loadCurrentPlans() {
             status: 'unavailable',
             source: 'Unavailable',
             plan: PLAN_DETAILS.r2,
-            note: `R2 storage could not be measured automatically: ${error.message}`
+            note: 'R2 storage metrics are temporarily unavailable.'
         }));
     }
 
@@ -575,7 +569,7 @@ router.post('/log/page', auth, async (req, res) => {
         );
         res.status(200).json({ message: 'Page tracked' });
     } catch (error) {
-        console.error('Error in /log/page:', error.message);
+        console.error('Error in /log/page (details omitted)');
         res.status(500).json({ error: 'Tracking error' });
     }
 });
@@ -593,7 +587,7 @@ router.post('/log/time-spent', auth, async (req, res) => {
         );
         res.status(200).json({ message: 'Time spent tracked' });
     } catch (error) {
-        console.error('Error in /log/time-spent:', error.message);
+        console.error('Error in /log/time-spent (details omitted)');
         res.status(500).json({ error: 'Tracking error' });
     }
 });
@@ -605,7 +599,7 @@ router.get('/app-usage', auth, requireAdmin, async (req, res) => {
         const apps = await loadAppUsage(period);
         res.json({ period, apps });
     } catch (error) {
-        console.error('Error in /app-usage:', error.message);
+        console.error('Error in /app-usage (details omitted)');
         res.status(500).json({ error: 'Database error' });
     }
 });
@@ -625,7 +619,7 @@ router.get('/users', auth, requireAdmin, async (req, res) => {
         );
         res.json({ users: rows });
     } catch (error) {
-        console.error('Error in /users:', error.message);
+        console.error('Error in /users (details omitted)');
         res.status(500).json({ error: 'Database error' });
     }
 });
@@ -651,7 +645,7 @@ router.get('/user-usage', auth, requireAdmin, async (req, res) => {
 
         res.json({ period, user, apps });
     } catch (error) {
-        console.error('Error in /user-usage:', error.message);
+        console.error('Error in /user-usage (details omitted)');
         res.status(500).json({ error: 'Database error' });
     }
 });
@@ -663,7 +657,7 @@ router.get('/current-plans', auth, requireAdmin, async (req, res) => {
         const data = await loadCurrentPlans();
         res.json(data);
     } catch (error) {
-        console.error('Error in /current-plans:', error.message);
+        console.error('Error in /current-plans (details omitted)');
         res.status(500).json({ error: 'Unable to load current plan information.' });
     }
 });
@@ -674,7 +668,7 @@ router.get('/free-tier-usage', auth, requireAdmin, async (req, res) => {
         const data = await loadCurrentPlans();
         res.json(data);
     } catch (error) {
-        console.error('Error in /free-tier-usage:', error.message);
+        console.error('Error in /free-tier-usage (details omitted)');
         res.status(500).json({ error: 'Unable to load current plan information.' });
     }
 });
@@ -712,7 +706,7 @@ router.get('/stats', auth, requireAdmin, async (req, res) => {
         }));
         res.json({ totalViews, mostVisited, avgTimeSpent, totalTimeSpent, activityOverTime, lastActive });
     } catch (error) {
-        console.error('Error in /stats:', error.message);
+        console.error('Error in /stats (details omitted)');
         res.status(500).json({ error: 'Database error' });
     }
 });

@@ -1,0 +1,145 @@
+--- a/scripts/launch.cjs
++++ b/scripts/launch.cjs
+@@ -2,39 +2,112 @@
+ const fs = require('node:fs');
+ const path = require('node:path');
+ const { createRequire } = require('node:module');
+-const root = path.resolve(__dirname,'..');
++const { spawnSync } = require('node:child_process');
++const { createHash } = require('node:crypto');
++const { installNetworkGuards } = require('./network-guards.cjs');
++
++const root = path.resolve(__dirname, '..');
+ const version = process.argv[2];
+-if (!['v11','v12'].includes(version) || process.argv[3] !== 'NETWORK-DISCONNECTED') throw new Error('Disconnect all external networking and acknowledge before launch.');
+-const dir = path.join(root,version);
+-const settings = JSON.parse(fs.readFileSync(path.join(root,'local-settings.json'),'utf8'));
+-if (!/^[0-9a-f]{64}$/.test(settings.password) || !/^[0-9a-f]{96}$/.test(settings.jwtSecret)) throw new Error('Invalid rehearsal credentials.');
+-if (fs.existsSync(path.join(dir,'.env'))) throw new Error('Unexpected environment file.');
++const expectedRuntime = 'C:\\WA_Rehearsal\\runtime\\node.exe';
++if (process.platform !== 'win32' ||
++    path.resolve(process.execPath).toLowerCase() !== expectedRuntime.toLowerCase() ||
++    process.version !== 'v24.22.1' ||
++    root.toLowerCase() !== 'c:\\wa_rehearsal\\pr010') {
++    throw new Error('Use the verified dedicated Windows rehearsal runtime and directory.');
++}
++if (!['v11', 'v12'].includes(version) || process.argv[3] !== 'FIREWALL-ISOLATED') {
++    throw new Error('Specify v11 or v12 and FIREWALL-ISOLATED.');
++}
++// Verify the active OS policy using an elevated read-only child, not an elevated WA server.
++const powershell = path.join(process.env.SystemRoot || 'C:\\Windows',
++    'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
++const verifier = path.join(__dirname, 'verify-firewall.ps1');
++const verifierHash = createHash('sha256').update(fs.readFileSync(verifier)).digest('hex');
++if (verifierHash !== 'e4a9ab71396037c63bb92dfd1e784dc28df178b1fffa1902b9e0aefcdda2027a') {
++    throw new Error('Firewall verifier hash mismatch; application not started.');
++}
++const command = `$ErrorActionPreference='Stop'; try { ` +
++    `$principal=[Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent(); ` +
++    `if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { exit 2 }; ` +
++    `$p=Start-Process -FilePath '${powershell.replace(/'/g, "''")}' ` +
++    `-ArgumentList '-NoProfile -ExecutionPolicy Bypass -File "${verifier.replace(/'/g, "''")}"' ` +
++    `-Verb RunAs -Wait -PassThru; exit $p.ExitCode } catch { exit 1 }`;
++const checked = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-EncodedCommand',
++    Buffer.from(command, 'utf16le').toString('base64')], { stdio: 'inherit', timeout: 120000 });
++if (checked.error || checked.status !== 0) {
++    throw new Error('Firewall verification failed, cancelled, or launcher elevated; application not started.');
++}
++console.log('PASS: active firewall rules verified.');
++
++const dir = path.join(root, version);
++const settings = JSON.parse(fs.readFileSync(path.join(root, 'local-settings.json'), 'utf8'));
++if (!/^[0-9a-f]{64}$/.test(settings.password) || !/^[0-9a-f]{96}$/.test(settings.jwtSecret)) {
++    throw new Error('Invalid rehearsal credentials.');
++}
++if (fs.existsSync(path.join(dir, '.env'))) {
++    throw new Error('Unexpected environment file.');
++}
++if (!fs.existsSync(path.join(dir, 'server.js'))) {
++    throw new Error('Missing isolated application source.');
++}
+ // Remove inherited WA/provider settings. Retain only OS essentials.
+-const allowed = new Set(['PATH','SYSTEMROOT','WINDIR','TEMP','TMP','USERPROFILE','APPDATA','LOCALAPPDATA','COMSPEC','PATHEXT','SYSTEMDRIVE','HOMEDRIVE','HOMEPATH','PROGRAMFILES','PROGRAMDATA','OS','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS']);
+-for (const key of Object.keys(process.env)) if (!allowed.has(key.toUpperCase())) delete process.env[key];
+-Object.assign(process.env,{
+-    WA_ENV:'local',NODE_ENV:'development',PORT:'8080',DB_HOST:'127.0.0.1',DB_PORT:'3307',DB_NAME:'sql5838929',DB_USER:'wa_rehearsal',DB_PASSWORD:settings.password,DB_CONNECTION_LIMIT:'3',DB_SSL:'',
+-    APP_PUBLIC_ORIGIN:'http://localhost:8080',PUBLIC_BASE_URL:'http://localhost:8080',WA_ALLOWED_ORIGINS:'http://localhost:8080',JWT_SECRET:settings.jwtSecret,ADMIN_USERNAME:'wa_no_admin',WA_LOGIN_IP_LIMIT_ENABLED:'1',
+-    RESEND_API_KEY:'re_local_rehearsal_not_real',MAIL_FROM_NAME:'Synthetic rehearsal',MAIL_FROM_ADDRESS:'sender@example.invalid',MAIL_TO_ADDRESS:'wa_d05@example.invalid',
+-    TIINGO_API_KEY:'rehearsal',POLYGON_API_KEY:'rehearsal',FINNHUB_API_KEY:'rehearsal',R2_ACCOUNT_ID:'00000000000000000000000000000000',R2_ACCESS_KEY_ID:'rehearsal',R2_SECRET_ACCESS_KEY:'rehearsal',R2_BUCKET_NAME:'rehearsal-invalid'
++const allowed = new Set([
++    'PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'USERPROFILE', 'APPDATA',
++    'LOCALAPPDATA', 'COMSPEC', 'PATHEXT', 'SYSTEMDRIVE', 'HOMEDRIVE',
++    'HOMEPATH', 'PROGRAMFILES', 'PROGRAMDATA', 'OS', 'PROCESSOR_ARCHITECTURE',
++    'NUMBER_OF_PROCESSORS'
++]);
++for (const key of Object.keys(process.env)) {
++    if (!allowed.has(key.toUpperCase())) delete process.env[key];
++}
++Object.assign(process.env, {
++    WA_ENV: 'local',
++    NODE_ENV: 'development',
++    PORT: '8080',
++    DB_HOST: '127.0.0.1',
++    DB_PORT: '3307',
++    DB_NAME: 'sql5838929',
++    DB_USER: 'wa_rehearsal',
++    DB_PASSWORD: settings.password,
++    DB_CONNECTION_LIMIT: '3',
++    DB_SSL: '',
++    APP_PUBLIC_ORIGIN: 'http://localhost:8080',
++    PUBLIC_BASE_URL: 'http://localhost:8080',
++    WA_ALLOWED_ORIGINS: 'http://localhost:8080',
++    JWT_SECRET: settings.jwtSecret,
++    ADMIN_USERNAME: 'wa_no_admin',
++    WA_LOGIN_IP_LIMIT_ENABLED: '1',
++    RESEND_API_KEY: 're_local_rehearsal_not_real',
++    MAIL_FROM_NAME: 'Synthetic rehearsal',
++    MAIL_FROM_ADDRESS: 'sender@example.invalid',
++    MAIL_TO_ADDRESS: 'wa_d05@example.invalid',
++    TIINGO_API_KEY: 'rehearsal',
++    POLYGON_API_KEY: 'rehearsal',
++    FINNHUB_API_KEY: 'rehearsal',
++    R2_ACCOUNT_ID: '00000000000000000000000000000000',
++    R2_ACCESS_KEY_ID: 'rehearsal',
++    R2_SECRET_ACCESS_KEY: 'rehearsal',
++    R2_BUCKET_NAME: 'rehearsal-invalid'
+ });
+ process.chdir(dir);
+-const req=createRequire(path.join(dir,'package.json'));
+-// Supplement physical network isolation; do not treat this as an OS sandbox.
+-const net=require('node:net');
+-const originalConnect=net.Socket.prototype.connect;
+-net.Socket.prototype.connect=function(...args){
+-    const first=Array.isArray(args[0])?args[0][0]:args[0];
+-    const options=typeof first==='object'?first:{port:first,host:typeof args[1]==='string'?args[1]:undefined};
+-    if (options.host!=='127.0.0.1' || Number(options.port)!==3307 || options.path) throw new Error('Rehearsal outbound connection blocked');
+-    return originalConnect.apply(this,args);
++const req = createRequire(path.join(dir, 'package.json'));
++// Rehearsal-only guards; original WA application source remains untouched.
++installNetworkGuards();
++const emailPath = req.resolve('./send_email.js');
++const deny = async () => {
++    throw new Error('External email disabled in rehearsal');
+ };
+-const emailPath=req.resolve('./send_email.js');
+-const deny=async()=>{throw new Error('External email disabled in rehearsal');};
+-const emailExports=new Proxy({sendVerificationCode:async({email})=>{
+-    if(email!=='wa_d05@example.invalid') throw new Error('Unexpected recipient');
+-    console.log('Synthetic verification code created; retrieve through local DB only. No email sent.');
+-}}, {get:(target,key)=>key in target?target[key]:deny});
+-require.cache[emailPath]={id:emailPath,filename:emailPath,loaded:true,exports:emailExports,children:[],paths:[]};
+-console.log(`Starting isolated ${version}; external mail substituted; never use real accounts.`);
++const emailExports = new Proxy({
++    sendVerificationCode: async ({ email }) => {
++        if (email !== 'wa_d05@example.invalid') {
++            throw new Error('Unexpected recipient');
++        }
++        console.log('Synthetic verification code created; retrieve through local DB only. No email sent.');
++    }
++}, { get: (target, key) => key in target ? target[key] : deny });
++require.cache[emailPath] = {
++    id: emailPath, filename: emailPath, loaded: true,
++    exports: emailExports, children: [], paths: []
++};
++console.log(`Starting firewall-isolated ${version}; external mail substituted; synthetic accounts only.`);
+ req('./server.js');

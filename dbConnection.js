@@ -12,27 +12,28 @@ requiredEnvVars.forEach((envVar) => {
     }
 });
 
-// Keep the existing limit by default for compatibility with the old provider.
-// HelioHost Johnny: set DB_CONNECTION_LIMIT=5 in the Render environment.
-const rawConnectionLimit = process.env.DB_CONNECTION_LIMIT || '50';
-const connectionLimit = Number(rawConnectionLimit);
-if (!Number.isSafeInteger(connectionLimit) || connectionLimit < 1) {
-    logger.error('DB_CONNECTION_LIMIT must be a positive integer');
-    process.exit(1);
+// Environment identity is verified by stage6Environment before this module is loaded.
+// Require TLS and bounded connection pools in hosted production as well as staging.
+const helioTest = ['local', 'staging'].includes(process.env.WA_ENV) &&
+    process.env.DB_HOST === 'morty2.heliohost.org' &&
+    process.env.DB_NAME === 'wapps_test' &&
+    process.env.DB_USER === 'wapps_test';
+const hosted = process.env.WA_ENV === 'staging' || process.env.WA_ENV === 'production';
+const sslPolicy = String(process.env.DB_SSL || '').trim().toLowerCase();
+if (!['', 'required'].includes(sslPolicy) || (hosted && sslPolicy !== 'required')) {
+    throw new Error('WA_DB_TLS_POLICY_INVALID');
 }
-
-const rawPort = Number(process.env.DB_PORT);
-if (!Number.isSafeInteger(rawPort) || rawPort < 1 || rawPort > 65535) {
-    logger.error('DB_PORT must be a valid TCP port');
-    process.exit(1);
+const databasePort = Number(process.env.DB_PORT);
+if (!Number.isSafeInteger(databasePort) || databasePort < 1 || databasePort > 65535) {
+    throw new Error('WA_DB_PORT_INVALID');
 }
-
-// DB_SSL=required enables server-certificate-validated TLS.
-// No DB_SSL setting preserves the original unencrypted behavior, for compatibility.
-const dbSsl = (process.env.DB_SSL || '').trim().toLowerCase();
-if (dbSsl !== '' && dbSsl !== 'required') {
-    logger.error('DB_SSL must be "required" or unset');
-    process.exit(1);
+const connectionLimit = Number(process.env.DB_CONNECTION_LIMIT || 50);
+if (!Number.isSafeInteger(connectionLimit) || connectionLimit < 1 ||
+    (hosted && connectionLimit > 5)) {
+    throw new Error('WA_DB_CONNECTION_LIMIT_INVALID');
+}
+if (helioTest && sslPolicy !== 'required') {
+    throw new Error('HELIO_TEST_TLS_REQUIRED');
 }
 
 // Create a Promise-based pool with adjusted configuration
@@ -41,8 +42,8 @@ const pool = mysqlPromise.createPool({
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    port: rawPort,
-    ...(dbSsl === 'required' ? { ssl: { rejectUnauthorized: true } } : {}),
+    port: databasePort,
+    ...(sslPolicy === 'required' ? { ssl: { rejectUnauthorized: true } } : {}),
     waitForConnections: true,
     connectionLimit,
     queueLimit: 0,
@@ -58,17 +59,15 @@ const pool = mysqlPromise.createPool({
 pool.on('connection', (connection) => {
     connection.query("SET time_zone = '+00:00'", (err) => {
         if (err) {
-            logger.error('Unable to set MySQL session time zone to UTC: ' + err.message);
+            logger.error('Unable to set MySQL session time zone to UTC (details omitted)');
         }
     });
 });
 
-// Test the database connection and confirm its session time zone.
-(async () => {
-    let connection;
-    let startupFailed = false;
+// Stage 6B Group 0d: startup waits for this identity check before accepting HTTP.
+const ready = (async () => {
+    const connection = await pool.getConnection();
     try {
-        connection = await pool.getConnection();
         const [[timeZoneRow]] = await connection.query(
             "SELECT @@session.time_zone AS SessionTimeZone, NOW() AS SessionNow, UTC_TIMESTAMP() AS UtcNow"
         );
@@ -76,14 +75,8 @@ pool.on('connection', (connection) => {
             throw new Error(`MySQL session time zone is ${timeZoneRow.SessionTimeZone}, expected +00:00.`);
         }
         logger.info('Connected to the MySQL database with UTC session time.');
-    } catch (err) {
-        logger.error('Error connecting to the MySQL database: ' + err.message);
-        // Preserve the original startup failure behavior after releasing the connection.
-        startupFailed = true;
-    } finally {
-        if (connection) connection.release();
-        if (startupFailed) process.exit(1);
-    }
+        return timeZoneRow;
+    } finally { connection.release(); }
 })();
 
 // Log pool statistics every 5 minutes (simplified)
@@ -127,7 +120,7 @@ async function getNextUserSpecificID(userId, tableName, columnName) {
         return selectResult[0].NextID;
     } catch (err) {
         await connection.rollback();
-        logger.error(`Error generating ID for UserID=${userId}, Table=${tableName}: ${err.message}`);
+        logger.error('Error generating ID (identifiers and details omitted)');
         throw err;
     } finally {
         connection.release();
@@ -136,5 +129,6 @@ async function getNextUserSpecificID(userId, tableName, columnName) {
 
 module.exports = {
     pool,
+    ready,
     getNextUserSpecificID
 };

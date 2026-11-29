@@ -4,6 +4,9 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const router = express.Router();
 const { pool } = require('../dbConnection');
+const {securityVersion}=require('../services/browserSession');
+const fence = require('../services/credentialFence');
+const loginVerification = require('../services/loginVerification');
 const auth = require('../middleware/auth');
 const { handleDbError } = require('../utils');
 const { sendNotificationEmail } = require('../send_email');
@@ -26,9 +29,9 @@ function refreshExpiry() {
     return new Date(Date.now() + REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000);
 }
 
-function createAccessToken(user) {
+function createAccessToken(user, version) {
     return jwt.sign(
-        { userId: user.UserID, username: user.UserName, client: 'tnna' },
+        { userId: user.UserID, username: user.UserName, client: 'tnna', securityVersion:version },
         process.env.JWT_SECRET,
         { expiresIn: ACCESS_TOKEN_TTL }
     );
@@ -138,56 +141,41 @@ router.post('/verify-code', async (req, res) => {
         appVersion,
         versionCode,
         updateEmailOptIn = false
-    } = req.body;
+    } = req.body || {};
 
-    if (!tempToken || !verificationCode || !deviceId) {
+    if (typeof tempToken !== 'string' || !tempToken ||
+        (typeof verificationCode !== 'string' && !Number.isInteger(verificationCode)) ||
+        !verificationCode || !deviceId) {
         return res.status(400).json({
             error: 'Temporary token, verification code, and device ID are required.(be)'
         });
     }
 
-    const c = await pool.getConnection();
+    let c;
     try {
+        const candidate = await loginVerification.findCandidate(pool, tempToken);
+        if (!candidate) {
+            return res.status(401).json({ error: loginVerification.INVALID_MESSAGE });
+        }
+        c = await pool.getConnection();
         await c.beginTransaction();
-
-        const [verifications] = await c.query(
-            `SELECT VerificationID, UserID, VerificationCode, ExpiresAt
-               FROM LoginVerificationT
-              WHERE TempToken = ? AND IsVerified = 0
-              ORDER BY VerificationID DESC
-              LIMIT 1
-              FOR UPDATE`,
-            [tempToken]
+        const verification = await loginVerification.verifyLocked(
+            c, candidate, tempToken, String(verificationCode)
         );
-
-        if (!verifications.length) {
-            await c.rollback();
-            return res.status(401).json({ error: 'Invalid or expired verification request.(be)' });
+        if (!verification.ok) {
+            // Persist counted denials in the shared challenge transaction.
+            await c.commit();
+            return res.status(401).json({ error: verification.message });
         }
-
-        const verification = verifications[0];
-        if (new Date() > new Date(verification.ExpiresAt)) {
-            await c.rollback();
-            return res.status(401).json({ error: 'Verification code has expired. Please log in again.(be)' });
-        }
-
-        if (String(verificationCode) !== String(verification.VerificationCode)) {
-            await c.rollback();
-            return res.status(401).json({ error: 'Invalid verification code.(be)' });
-        }
-
-        await c.query(
-            'UPDATE LoginVerificationT SET IsVerified = 1 WHERE VerificationID = ?',
-            [verification.VerificationID]
-        );
+        const current = verification.version;
 
         const [users] = await c.query(
             'SELECT UserID, UserName, Email FROM UsersT WHERE UserID = ? LIMIT 1',
-            [verification.UserID]
+            [verification.userID]
         );
         if (!users.length) {
             await c.rollback();
-            return res.status(401).json({ error: 'User not found.(be)' });
+            return res.status(401).json({ error: loginVerification.INVALID_MESSAGE });
         }
 
         const user = users[0];
@@ -212,7 +200,7 @@ router.post('/verify-code', async (req, res) => {
         });
 
         const refreshToken = await issueRefreshToken(c, user.UserID, deviceId);
-        const accessToken = createAccessToken(user);
+        const accessToken = createAccessToken(user,current);
         await c.commit();
 
         const version = await getCurrentVersion();
@@ -233,10 +221,12 @@ router.post('/verify-code', async (req, res) => {
             }
         });
     } catch (error) {
-        try { await c.rollback(); } catch (_) {}
+        if (c) {
+            try { await c.rollback(); } catch (_) {}
+        }
         handleDbError(error, res, 'Error verifying TNNA login');
     } finally {
-        c.release();
+        if (c) c.release();
     }
 });
 
@@ -258,6 +248,9 @@ router.post('/refresh', async (req, res) => {
         await c.beginTransaction();
 
         const tokenHash = hashToken(refreshToken);
+        const [candidate] = await c.query('SELECT UserID FROM TNNARefreshTokenT WHERE TokenHash=? LIMIT 1',[tokenHash]);
+        if(!candidate.length){await c.rollback();return res.status(401).json({error:'TNNA login expired'});}
+        const current=await fence.lock(c,candidate[0].UserID);
         const [tokens] = await c.query(
             `SELECT r.RefreshTokenID, r.UserID, r.DeviceID, r.ExpiresAt,
                     u.UserName, u.Email, t.UpdateEmailOptIn
@@ -278,6 +271,7 @@ router.post('/refresh', async (req, res) => {
         }
 
         const row = tokens[0];
+        if(row.UserID!==candidate[0].UserID){await c.rollback();return res.status(401).json({error:'TNNA login expired'});}
         if (row.DeviceID && row.DeviceID !== String(deviceId).slice(0, 64)) {
             await c.rollback();
             return res.status(401).json({ error: 'TNNA login is not valid for this device.(be)' });
@@ -299,7 +293,7 @@ router.post('/refresh', async (req, res) => {
         });
 
         const rotatedRefreshToken = await issueRefreshToken(c, row.UserID, deviceId);
-        const accessToken = createAccessToken({ UserID: row.UserID, UserName: row.UserName });
+        const accessToken = createAccessToken({ UserID: row.UserID, UserName: row.UserName },current);
         await c.commit();
 
         res.json({
@@ -420,13 +414,8 @@ router.put('/update-email-preference', auth, async (req, res) => {
 
 async function requireAdmin(req, res, next) {
     try {
-        const [rows] = await pool.query(
-            'SELECT UserName FROM UsersT WHERE UserID = ? LIMIT 1',
-            [req.user.userId]
-        );
-        if (!rows.length || rows[0].UserName !== process.env.ADMIN_USERNAME) {
-            return res.status(403).json({ error: 'Administrator access required.' });
-        }
+        const isAdmin = await require('../services/administratorAccess').isVerifiedAdministrator(req.user);
+        if (!isAdmin) return res.status(403).json({ error: 'Administrator access required.' });
         next();
     } catch (error) {
         handleDbError(error, res, 'Error checking administrator access');
@@ -488,7 +477,7 @@ router.post('/admin/send-update', auth, requireAdmin, async (req, res) => {
                 });
                 sent += 1;
             } catch (error) {
-                failed.push({ email: user.Email, error: error.message });
+                failed.push({ email: user.Email, error: 'Email delivery failed (details omitted).' });
             }
         }
 

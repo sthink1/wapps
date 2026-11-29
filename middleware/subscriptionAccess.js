@@ -1,29 +1,17 @@
 const jwt = require('jsonwebtoken');
 const { getAppAccess } = require('../services/subscriptionService');
 
-function isAdminUser(user) {
-    if (!user) return false;
-    const adminUsername = String(process.env.ADMIN_USERNAME || '').trim().toLowerCase();
-    const username = String(user.username || '').trim().toLowerCase();
-    return Number(user.userId) === 1 || (adminUsername && username === adminUsername);
+async function isAdminUser(user) {
+    return require('../services/administratorAccess').isVerifiedAdministrator(user);
 }
 
-function authenticateToken(req, res, next) {
-    const token = req.header('Authorization')?.replace('Bearer ', '');
-    if (!token) return res.status(401).json({ error: 'Access denied. No token provided.' });
-
-    try {
-        req.user = jwt.verify(token, process.env.JWT_SECRET);
-        next();
-    } catch (error) {
-        return res.status(401).json({ error: 'Invalid or expired login token.' });
-    }
-}
+const auth = require('./auth');
+function authenticateToken(req,res,next){return auth(req,res,()=>{if(req.user.client!=='web')return res.status(403).json({error:'WEB_SESSION_REQUIRED'});next();});}
 
 function requireAppAccess(appKey) {
     return async (req, res, next) => {
         try {
-            if (isAdminUser(req.user)) {
+            if (await isAdminUser(req.user)) {
                 req.subscriptionAccess = { allowed: true, reason: 'ADMIN_OVERRIDE', adminOverride: true };
                 return next();
             }

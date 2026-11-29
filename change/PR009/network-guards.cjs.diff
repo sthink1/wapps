@@ -1,0 +1,11 @@
+--- PR010/scripts/network-guards.cjs
++++ PR009/scripts/network-guards.cjs
+@@ -29,7 +29,7 @@
+         const options = typeof first === 'object' && first !== null
+             ? first
+             : { port: first, host: typeof args[1] === 'string' ? args[1] : undefined };
+-        if (options.host !== '127.0.0.1' || Number(options.port) !== 3307 || options.path) {
++        if (options.host !== '127.0.0.1' || Number(options.port) !== 3308 || options.path) {
+             throw new Error('Rehearsal outbound connection blocked');
+         }
+         return originalConnect.apply(this, args);

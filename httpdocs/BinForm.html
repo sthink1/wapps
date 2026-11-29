@@ -501,7 +501,12 @@
             let data = null;
             try { data = await response.json(); } catch (_) {}
             if (!response.ok) {
-                const message = (data && (data.error || data.message)) || `HTTP error ${response.status}`;
+                const error = data && data.error;
+                const message =
+                    (typeof error === 'string' && error) ||
+                    (error && typeof error.message === 'string' && error.message) ||
+                    (data && typeof data.message === 'string' && data.message) ||
+                    `HTTP error ${response.status}`;
                 throw new Error(String(message).replace(/\(be\)$/,''));
             }
             return data;
@@ -1113,5 +1118,7 @@ function escapeHtml(s) {
             }
         });
     </script>
+    <script src="js/waPlatform.js"></script>
+    <script src="js/usageTracking.js?v=20261108-1"></script>
 </body>
 </html>

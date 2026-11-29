@@ -1,0 +1,79 @@
+# Controlling M02 specification reference
+
+The separately delivered and owner-approved `docs/WA_PR_009_M02_Migration_Specification_2026-11-27.md` controls this build. Owner subsequently approved defensive expiration and Step B, confirmed dump currency, and directed that reconciliation of remaining 40-hour budget be skipped; ceiling not evidence of readiness. No live production data included.
+
+- `ActivitiesT`: Copy genuine production rows unchanged; validate references and ownership.
+- `AdminSubscriptionGrantT`: Retired: retain original 12 rows in restricted original backup/archive; approved staging entitlements control; do not create table in target.
+- `AdminTransferAuditT`: Initialize empty; no staging audit records.
+- `AdminTransferStateT`: Initialize ControlID=1; all other columns NULL; no pending transfer.
+- `AppT`: Copy production configuration; snapshot matches staging; recheck.
+- `BudgetCardT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetDescriptionT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetEstimateAllowanceT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetInT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetLeaseRentT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetLoanT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetMyInvestmentT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetMyMoneyT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetOutT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetRecurrenceMonthlyDayT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetRecurrenceT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetRecurrenceWeeklyDayT`: Copy genuine production rows unchanged; validate references and ownership.
+- `BudgetSubscriptionT`: Copy genuine production rows unchanged; validate references and ownership.
+- `ConsentTextVersionsT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTContactEmailVerificationT`: Preserve completed production records including latest VERIFIED state; expire unanswered rows without altering completed responses; reissue explicitly if needed.
+- `FTContactT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTEventPersonT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTEventT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTFamilyTreeActivityT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTFamilyTreePersonT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTFamilyTreeUserT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTImageT`: Preserve genuine metadata and object references; verify R2 consistency without writing objects.
+- `FTNetworkT`: Preserve genuine participation, verified addresses/status and consent; do not infer from expired requests.
+- `FTNetworkVerificationT`: Preserve completed production records; expire unanswered rows strictly before cutover time; preserve established FTNetworkT state.
+- `FTNotificationT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTParentT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTPartnerT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTPersonMergeT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTPersonPrivacyT`: Preserve exact production privacy flags and key values; never expose keys in evidence.
+- `FTPersonT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTPetT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTPrivacyAttemptT`: Preserve production attempt history including rate-limit timestamps.
+- `FTPrivacyRequestT`: Preserve production history; expire unanswered requests strictly before cutover time; do not approve/decline on migration or change privacy settings.
+- `FTPrivacyUnlockT`: Initialize empty; no page capability carried forward.
+- `FTRecordArchiveT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTSiblingT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FTTreeMergeT`: Copy genuine production rows unchanged; validate references and ownership.
+- `FamilyTreeT`: Copy genuine production rows unchanged; validate references and ownership.
+- `InterestEarnedT`: Copy genuine production rows unchanged; validate references and ownership.
+- `LoginIpRateT`: Initialize empty; enforce accepted rate limit and monitor cutover.
+- `LoginRateT`: Initialize empty; enforce accepted rate limit and monitor cutover.
+- `LoginVerificationT`: Initialize empty; invalidate old challenges; retain original backup securely, no live codes in evidence.
+- `NotificationConsentHistoryT`: Copy genuine production rows unchanged; validate references and ownership.
+- `NotificationHistoryT`: Copy genuine production rows unchanged; validate references and ownership.
+- `NotificationPreferencesT`: Copy genuine production rows unchanged; validate references and ownership.
+- `NotificationSuppressionT`: Copy genuine production rows unchanged; validate references and ownership.
+- `PasswordResetRateT`: Initialize empty; enforce accepted rate limit.
+- `PasswordResetT`: Initialize empty; reject old reset links.
+- `PromoCodeT`: Preserve production codes, usage counters and configuration; validate references to approved entitlements.
+- `PromoRedemptionT`: Preserve genuine redemption history, including former promotional subscriptions.
+- `SubscriptionPlanT`: Copy production reference rows; snapshot matches staging; recheck plan IDs/names.
+- `SystemSettingsT`: Copy production settings; snapshot matches staging; recheck.
+- `TNNADeviceT`: Copy genuine production rows unchanged; validate references and ownership.
+- `TNNARefreshTokenT`: Preserve production history; revoke all unrevoked rows at cutover, preserve existing revocation times; test old refresh rejection in both candidate and rollback.
+- `TNNAUserT`: Copy genuine production rows unchanged; validate references and ownership.
+- `TNNAVersionT`: Preserve production configuration, compare with accepted staging release policy before cutover.
+- `TrackUsageT`: Copy genuine production rows unchanged; validate references and ownership.
+- `UserAgreementHistoryT`: Copy genuine production rows unchanged; validate references and ownership.
+- `UserSecurityT`: Initialize one per production account, SecurityVersion=1, UpdatedAt=cutover UTC.
+- `UserSequenceT`: Preserve counters and verify next value cannot collide with migrated identifiers.
+- `UserSubscriptionT`: Import production rows then reconcile to approved staging entitlements by username; preserve existing row IDs/creation history; insert missing rows with new IDs; see subscription matrix.
+- `UserUsageT`: Copy genuine production rows unchanged; validate references and ownership.
+- `UsersT`: Preserve production IDs, attributes and password hashes; IsAdministrator=1 only for ID 1 after username match; all others 0.
+- `WebRefreshTokenT`: Initialize empty; reject prior refresh tokens.
+- `WebSessionT`: Initialize empty; require fresh authentication.
+- `WeightActivitiesT`: Copy genuine production rows unchanged; validate references and ownership.
+- `WeightsT`: Copy genuine production rows unchanged; validate references and ownership.
+- `etfActivityT`: Copy genuine production rows unchanged; validate references and ownership.
+- `etfCategoryT`: Copy genuine production rows unchanged; validate references and ownership.
+- `etfSymbolT`: Copy genuine production rows unchanged; validate references and ownership.
