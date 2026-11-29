@@ -1,0 +1,1 @@
+a514d8aa9d52eb1061724a8fbe9276449974af833dd60836b141e509c29dd0a7  docs/WA_PR_009_M02_Migration_Specification_2026-11-27.md
