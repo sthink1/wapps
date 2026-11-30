@@ -1,0 +1,536 @@
+$ node -v
+v22.16.0
+Exit code: 0
+
+$ node --check services/stage6Environment.js
+Exit code: 0
+
+$ node --check tests/p01.migration-environment.offline.test.js
+Exit code: 0
+
+$ node --test tests/group0d.environment.test.js tests/p01.migration-environment.offline.test.js
+TAP version 13
+# Subtest: local test mode permits non-Secure cookie only on localhost
+ok 1 - local test mode permits non-Secure cookie only on localhost
+  ---
+  duration_ms: 45.552498
+  type: 'test'
+  ...
+# Subtest: hosted staging supports production NODE_ENV but refuses production DB
+ok 2 - hosted staging supports production NODE_ENV but refuses production DB
+  ---
+  duration_ms: 52.560229
+  type: 'test'
+  ...
+# Subtest: reject unset environment
+ok 3 - reject unset environment
+  ---
+  duration_ms: 38.603503
+  type: 'test'
+  ...
+# Subtest: reject production mode
+ok 4 - reject production mode
+  ---
+  duration_ms: 33.00076
+  type: 'test'
+  ...
+# Subtest: reject production database
+ok 5 - reject production database
+  ---
+  duration_ms: 43.501287
+  type: 'test'
+  ...
+# Subtest: reject wrong Helio host
+ok 6 - reject wrong Helio host
+  ---
+  duration_ms: 23.243147
+  type: 'test'
+  ...
+# Subtest: reject former Johnny host
+ok 7 - reject former Johnny host
+  ---
+  duration_ms: 26.751808
+  type: 'test'
+  ...
+# Subtest: reject wrong Helio user
+ok 8 - reject wrong Helio user
+  ---
+  duration_ms: 117.184895
+  type: 'test'
+  ...
+# Subtest: reject missing Helio TLS
+ok 9 - reject missing Helio TLS
+  ---
+  duration_ms: 24.192245
+  type: 'test'
+  ...
+# Subtest: reject wrong Helio pool size
+ok 10 - reject wrong Helio pool size
+  ---
+  duration_ms: 24.150984
+  type: 'test'
+  ...
+# Subtest: reject staging HTTP
+ok 11 - reject staging HTTP
+  ---
+  duration_ms: 23.88503
+  type: 'test'
+  ...
+# Subtest: reject staging non-production Node
+ok 12 - reject staging non-production Node
+  ---
+  duration_ms: 28.013485
+  type: 'test'
+  ...
+# Subtest: reject origin mismatch
+ok 13 - reject origin mismatch
+  ---
+  duration_ms: 106.070151
+  type: 'test'
+  ...
+# Subtest: reject production Node local
+ok 14 - reject production Node local
+  ---
+  duration_ms: 29.082103
+  type: 'test'
+  ...
+# Subtest: reject trailing URL path
+ok 15 - reject trailing URL path
+  ---
+  duration_ms: 25.048384
+  type: 'test'
+  ...
+# Subtest: connected database identity and UTC verified before startup
+ok 16 - connected database identity and UTC verified before startup
+  ---
+  duration_ms: 2.117536
+  type: 'test'
+  ...
+# Subtest: wapps_test: approved staging identity and secure cookie
+ok 17 - wapps_test: approved staging identity and secure cookie
+  ---
+  duration_ms: 4.544735
+  type: 'test'
+  ...
+# Subtest: wapps_test: reject wrong user
+ok 18 - wapps_test: reject wrong user
+  ---
+  duration_ms: 3.398978
+  type: 'test'
+  ...
+# Subtest: wapps_test: reject wrong host
+ok 19 - wapps_test: reject wrong host
+  ---
+  duration_ms: 1.270204
+  type: 'test'
+  ...
+# Subtest: wapps_test: reject wrong port
+ok 20 - wapps_test: reject wrong port
+  ---
+  duration_ms: 1.131356
+  type: 'test'
+  ...
+# Subtest: wapps_test: reject missing TLS
+ok 21 - wapps_test: reject missing TLS
+  ---
+  duration_ms: 1.29997
+  type: 'test'
+  ...
+# Subtest: wapps_test: reject wrong pool
+ok 22 - wapps_test: reject wrong pool
+  ---
+  duration_ms: 1.211176
+  type: 'test'
+  ...
+# Subtest: wapps_test: reject missing pool
+ok 23 - wapps_test: reject missing pool
+  ---
+  duration_ms: 1.282233
+  type: 'test'
+  ...
+# Subtest: wapps_test: reject wrong Node mode
+ok 24 - wapps_test: reject wrong Node mode
+  ---
+  duration_ms: 1.282794
+  type: 'test'
+  ...
+# Subtest: wapps_test: reject wrong allowed origin
+ok 25 - wapps_test: reject wrong allowed origin
+  ---
+  duration_ms: 1.384417
+  type: 'test'
+  ...
+# Subtest: wapps_test: reject wrong base URL
+ok 26 - wapps_test: reject wrong base URL
+  ---
+  duration_ms: 1.109114
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: approved staging identity and secure cookie
+ok 27 - wapps_production_v2: approved staging identity and secure cookie
+  ---
+  duration_ms: 1.035703
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: reject wrong user
+ok 28 - wapps_production_v2: reject wrong user
+  ---
+  duration_ms: 0.962243
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: reject wrong host
+ok 29 - wapps_production_v2: reject wrong host
+  ---
+  duration_ms: 1.443615
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: reject wrong port
+ok 30 - wapps_production_v2: reject wrong port
+  ---
+  duration_ms: 1.470215
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: reject missing TLS
+ok 31 - wapps_production_v2: reject missing TLS
+  ---
+  duration_ms: 1.084296
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: reject wrong pool
+ok 32 - wapps_production_v2: reject wrong pool
+  ---
+  duration_ms: 1.157987
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: reject missing pool
+ok 33 - wapps_production_v2: reject missing pool
+  ---
+  duration_ms: 0.944116
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: reject wrong Node mode
+ok 34 - wapps_production_v2: reject wrong Node mode
+  ---
+  duration_ms: 1.382643
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: reject wrong allowed origin
+ok 35 - wapps_production_v2: reject wrong allowed origin
+  ---
+  duration_ms: 2.548141
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: reject wrong base URL
+ok 36 - wapps_production_v2: reject wrong base URL
+  ---
+  duration_ms: 1.221202
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: approved staging identity and secure cookie
+ok 37 - wapps_test_v2: approved staging identity and secure cookie
+  ---
+  duration_ms: 1.641302
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: reject wrong user
+ok 38 - wapps_test_v2: reject wrong user
+  ---
+  duration_ms: 1.150595
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: reject wrong host
+ok 39 - wapps_test_v2: reject wrong host
+  ---
+  duration_ms: 1.077556
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: reject wrong port
+ok 40 - wapps_test_v2: reject wrong port
+  ---
+  duration_ms: 1.066419
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: reject missing TLS
+ok 41 - wapps_test_v2: reject missing TLS
+  ---
+  duration_ms: 1.120079
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: reject wrong pool
+ok 42 - wapps_test_v2: reject wrong pool
+  ---
+  duration_ms: 1.159569
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: reject missing pool
+ok 43 - wapps_test_v2: reject missing pool
+  ---
+  duration_ms: 1.172669
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: reject wrong Node mode
+ok 44 - wapps_test_v2: reject wrong Node mode
+  ---
+  duration_ms: 1.165138
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: reject wrong allowed origin
+ok 45 - wapps_test_v2: reject wrong allowed origin
+  ---
+  duration_ms: 1.501181
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: reject wrong base URL
+ok 46 - wapps_test_v2: reject wrong base URL
+  ---
+  duration_ms: 1.146599
+  type: 'test'
+  ...
+# Subtest: staging rejects wapps_production
+ok 47 - staging rejects wapps_production
+  ---
+  duration_ms: 1.077246
+  type: 'test'
+  ...
+# Subtest: staging rejects wapps_h109_test
+ok 48 - staging rejects wapps_h109_test
+  ---
+  duration_ms: 1.098708
+  type: 'test'
+  ...
+# Subtest: staging rejects wapps_R20_production
+ok 49 - staging rejects wapps_R20_production
+  ---
+  duration_ms: 1.207851
+  type: 'test'
+  ...
+# Subtest: staging rejects wapps_unapproved
+ok 50 - staging rejects wapps_unapproved
+  ---
+  duration_ms: 1.170055
+  type: 'test'
+  ...
+# Subtest: wapps_test: approved local identity and localhost cookie
+ok 51 - wapps_test: approved local identity and localhost cookie
+  ---
+  duration_ms: 2.359478
+  type: 'test'
+  ...
+# Subtest: wapps_test: local retains existing non-hosted pool policy
+ok 52 - wapps_test: local retains existing non-hosted pool policy
+  ---
+  duration_ms: 1.755072
+  type: 'test'
+  ...
+# Subtest: wapps_test: local rejects wrong user
+ok 53 - wapps_test: local rejects wrong user
+  ---
+  duration_ms: 1.339239
+  type: 'test'
+  ...
+# Subtest: wapps_test: local rejects wrong host
+ok 54 - wapps_test: local rejects wrong host
+  ---
+  duration_ms: 1.350255
+  type: 'test'
+  ...
+# Subtest: wapps_test: local rejects wrong port
+ok 55 - wapps_test: local rejects wrong port
+  ---
+  duration_ms: 1.279268
+  type: 'test'
+  ...
+# Subtest: wapps_test: local rejects missing TLS
+ok 56 - wapps_test: local rejects missing TLS
+  ---
+  duration_ms: 1.720971
+  type: 'test'
+  ...
+# Subtest: wapps_test: local rejects wrong Node mode
+ok 57 - wapps_test: local rejects wrong Node mode
+  ---
+  duration_ms: 1.314391
+  type: 'test'
+  ...
+# Subtest: wapps_test: local rejects wrong public origin
+ok 58 - wapps_test: local rejects wrong public origin
+  ---
+  duration_ms: 1.62681
+  type: 'test'
+  ...
+# Subtest: wapps_test: local rejects wrong allowed origin
+ok 59 - wapps_test: local rejects wrong allowed origin
+  ---
+  duration_ms: 1.764135
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: approved local identity and localhost cookie
+ok 60 - wapps_production_v2: approved local identity and localhost cookie
+  ---
+  duration_ms: 1.797265
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: local retains existing non-hosted pool policy
+ok 61 - wapps_production_v2: local retains existing non-hosted pool policy
+  ---
+  duration_ms: 1.598307
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: local rejects wrong user
+ok 62 - wapps_production_v2: local rejects wrong user
+  ---
+  duration_ms: 1.683425
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: local rejects wrong host
+ok 63 - wapps_production_v2: local rejects wrong host
+  ---
+  duration_ms: 1.610926
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: local rejects wrong port
+ok 64 - wapps_production_v2: local rejects wrong port
+  ---
+  duration_ms: 1.485368
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: local rejects missing TLS
+ok 65 - wapps_production_v2: local rejects missing TLS
+  ---
+  duration_ms: 1.628051
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: local rejects wrong Node mode
+ok 66 - wapps_production_v2: local rejects wrong Node mode
+  ---
+  duration_ms: 1.769363
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: local rejects wrong public origin
+ok 67 - wapps_production_v2: local rejects wrong public origin
+  ---
+  duration_ms: 1.575713
+  type: 'test'
+  ...
+# Subtest: wapps_production_v2: local rejects wrong allowed origin
+ok 68 - wapps_production_v2: local rejects wrong allowed origin
+  ---
+  duration_ms: 1.604076
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: approved local identity and localhost cookie
+ok 69 - wapps_test_v2: approved local identity and localhost cookie
+  ---
+  duration_ms: 1.721813
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: local retains existing non-hosted pool policy
+ok 70 - wapps_test_v2: local retains existing non-hosted pool policy
+  ---
+  duration_ms: 1.581312
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: local rejects wrong user
+ok 71 - wapps_test_v2: local rejects wrong user
+  ---
+  duration_ms: 5.44138
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: local rejects wrong host
+ok 72 - wapps_test_v2: local rejects wrong host
+  ---
+  duration_ms: 1.043885
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: local rejects wrong port
+ok 73 - wapps_test_v2: local rejects wrong port
+  ---
+  duration_ms: 1.05364
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: local rejects missing TLS
+ok 74 - wapps_test_v2: local rejects missing TLS
+  ---
+  duration_ms: 1.078458
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: local rejects wrong Node mode
+ok 75 - wapps_test_v2: local rejects wrong Node mode
+  ---
+  duration_ms: 0.991086
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: local rejects wrong public origin
+ok 76 - wapps_test_v2: local rejects wrong public origin
+  ---
+  duration_ms: 1.056915
+  type: 'test'
+  ...
+# Subtest: wapps_test_v2: local rejects wrong allowed origin
+ok 77 - wapps_test_v2: local rejects wrong allowed origin
+  ---
+  duration_ms: 1.005348
+  type: 'test'
+  ...
+# Subtest: local rejects wapps_production
+ok 78 - local rejects wapps_production
+  ---
+  duration_ms: 1.384106
+  type: 'test'
+  ...
+# Subtest: local rejects wapps_h109_test
+ok 79 - local rejects wapps_h109_test
+  ---
+  duration_ms: 1.022693
+  type: 'test'
+  ...
+# Subtest: local rejects wapps_R20_production
+ok 80 - local rejects wapps_R20_production
+  ---
+  duration_ms: 1.10666
+  type: 'test'
+  ...
+# Subtest: local rejects wapps_unapproved
+ok 81 - local rejects wapps_unapproved
+  ---
+  duration_ms: 1.272329
+  type: 'test'
+  ...
+# Subtest: production accepts approved production_v2
+ok 82 - production accepts approved production_v2
+  ---
+  duration_ms: 1.283585
+  type: 'test'
+  ...
+# Subtest: production requires existing release gate
+ok 83 - production requires existing release gate
+  ---
+  duration_ms: 1.241291
+  type: 'test'
+  ...
+# Subtest: production rejects test_v2 DB_NAME
+ok 84 - production rejects test_v2 DB_NAME
+  ---
+  duration_ms: 1.136975
+  type: 'test'
+  ...
+# Subtest: production rejects test_v2 DB_USER
+ok 85 - production rejects test_v2 DB_USER
+  ---
+  duration_ms: 1.131026
+  type: 'test'
+  ...
+1..85
+# tests 85
+# suites 0
+# pass 85
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 712.73208
+Exit code: 0
+
+$ node tests/r20.environment-compatibility.offline.test.js
+PASS 27 isolated environment assertions; no database, HTTP, filesystem mutation or credential access
+Exit code: 0

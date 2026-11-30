@@ -2,15 +2,17 @@
 // Stage 6 environment identity contract: local, staging, and explicitly gated production.
 const TEST_DB = 'sql5838929';
 const HELIO_TEST_DB = 'wapps_test';
+// Owner-approved Morty2 databases for local development and hosted staging.
+const HELIO_DEVELOPMENT_DATABASES = new Set([HELIO_TEST_DB, 'wapps_production_v2', 'wapps_test_v2']);
 const HELIO_HOST = 'morty2.heliohost.org';
 const VALID_MODES = new Set(['local', 'staging', 'production']);
 const LEGACY_CORS_ORIGINS = Object.freeze(['http://localhost', 'http://localhost:8080', 'https://localhost', 'capacitor://localhost', 'https://wapps.helioho.st', 'https://wapps-ypez.onrender.com']);
 function config(env=process.env) {
   const mode = env.WA_ENV;
   if (!VALID_MODES.has(mode)) throw new Error('WA_ENV_MODE_NOT_APPROVED');
-  const helioTest = env.DB_NAME === HELIO_TEST_DB;
+  const helioTest = HELIO_DEVELOPMENT_DATABASES.has(env.DB_NAME);
   if (mode !== 'production' && env.DB_NAME !== TEST_DB && !helioTest) throw new Error('GROUP0D_TEST_DATABASE_ONLY');
-  if (mode !== 'production' && helioTest && (env.DB_HOST !== HELIO_HOST || String(env.DB_PORT) !== '3306' || env.DB_USER !== 'wapps_test')) {
+  if (mode !== 'production' && helioTest && (env.DB_HOST !== HELIO_HOST || String(env.DB_PORT) !== '3306' || env.DB_USER !== env.DB_NAME)) {
     throw new Error('GROUP0D_HELIO_TEST_IDENTITY_MISMATCH');
   }
   if (mode !== 'production' && helioTest && env.DB_SSL !== 'required') throw new Error('GROUP0D_HELIO_TLS_REQUIRED');
@@ -26,9 +28,9 @@ function config(env=process.env) {
     const approvedName = String(env.WA_PRODUCTION_DB_NAME || '');
     const approvedUser = String(env.WA_PRODUCTION_DB_USER || '');
     if (!/^wapps_[a-z0-9_]+$/.test(approvedName) ||
-        ['wapps_test', 'wapps_production', 'wapps_h109_test', 'wapps_r20_production'].includes(approvedName) ||
+        ['wapps_test', 'wapps_test_v2', 'wapps_production', 'wapps_h109_test', 'wapps_r20_production'].includes(approvedName) ||
         !/^wapps_[a-z0-9_]+$/.test(approvedUser) ||
-        ['wapps_test', 'wapps_production', 'wapps_h109_test', 'wapps_r20_production'].includes(approvedUser) ||
+        ['wapps_test', 'wapps_test_v2', 'wapps_production', 'wapps_h109_test', 'wapps_r20_production'].includes(approvedUser) ||
         env.DB_NAME !== approvedName || env.DB_USER !== approvedUser) {
       throw new Error('WA_PRODUCTION_DB_IDENTITY_NOT_APPROVED');
     }
@@ -55,7 +57,7 @@ function config(env=process.env) {
         env.PUBLIC_BASE_URL !== publicOrigin) throw new Error('WA_PRODUCTION_ORIGIN_NOT_APPROVED');
   }
   if (mode === 'staging' && env.PUBLIC_BASE_URL !== publicOrigin) throw new Error('GROUP0D_STAGING_PUBLIC_BASE_URL_MISMATCH');
-  if (mode === 'staging' && env.DB_NAME === HELIO_TEST_DB && Number(env.DB_CONNECTION_LIMIT) !== 5) throw new Error('GROUP0D_HELIO_STAGING_POOL_LIMIT_MUST_BE_FIVE');
+  if (mode === 'staging' && helioTest && Number(env.DB_CONNECTION_LIMIT) !== 5) throw new Error('GROUP0D_HELIO_STAGING_POOL_LIMIT_MUST_BE_FIVE');
   const allowedOrigins = (env.WA_ALLOWED_ORIGINS || '').split(',').map(s=>s.trim()).filter(Boolean);
   if (allowedOrigins.length !== 1 || allowedOrigins[0] !== publicOrigin) throw new Error('GROUP0D_ALLOWED_ORIGINS_MUST_EQUAL_PUBLIC_ORIGIN');
   return Object.freeze({mode, expectedDatabase: env.DB_NAME, publicOrigin, allowedOrigins:Object.freeze(allowedOrigins), secureCookie:mode==='staging'||mode==='production'});
