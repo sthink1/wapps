@@ -10,7 +10,7 @@ logs/
 *.log
 
 # database files
-*Dump.sql
+*Dump*.sql
 # Compressed SQL exports/backups (retain ordinary .sql scripts in Git)
 *.sql.gz
 *.sql.zip
