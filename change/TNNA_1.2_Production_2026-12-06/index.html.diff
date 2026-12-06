@@ -1,0 +1,11 @@
+--- a/TNNA/public/index.html
++++ b/TNNA/public/index.html
+@@ -168,7 +168,7 @@
+       </section>
+     </section>
+ 
+-    <div class="wa-link-wrap"><a id="waLink" class="wa-link" href="https://wapps-stage6-test.onrender.com" rel="noopener noreferrer">Wonderful Apps Test</a></div>
++    <div class="wa-link-wrap"><a id="waLink" class="wa-link" href="https://wonderfulappscompany.com" rel="noopener noreferrer">WonderfulAppsCompany.com</a></div>
+   </div>
+ 
+   <footer><table><tr><td>Copyright © 2026 Wonderful Apps Company - All Rights Reserved</td><td>Designed by MPG Jr</td></tr></table></footer>
