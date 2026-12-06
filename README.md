@@ -262,3 +262,8 @@ See `docs/WA_Refractor.md` for the phased approach, controls and acceptance evid
 **Next action now:** Continue the first genuinely outstanding R16–R20 acceptance item, preserving prior passes. Any safety disposition needed for `reviseLogIn` → `main` must be addressed **separately from** the deferred One Tree feature redesign. The future `oneTreeM` work begins with Step A: review the authoritative source, data model, permissions, matching criteria, conflict-resolution and undo requirements, and the Codex findings; decide requirements before authorizing any build.
 
 **No source change, test execution, database modification, branch creation, merge, or deployment is authorized by this README addendum.**
+
+**Hosting independence and scalability** 
+Consider hosting portability and future capacity in current hosting decisions, authorized development and future refactoring. See docs/WA_Hosting_Independence_and_Scalability.md. 
+Preserve existing functionality, security, accepted evidence and release priorities. Infrastructure changes, source corrections, migration and deployment require separate approval under the established A → B → C → D process.
+
