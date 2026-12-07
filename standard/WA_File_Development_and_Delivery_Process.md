@@ -3,7 +3,7 @@
 **Document ID:** WA-FILE-DELIVERY  
 **Version:** 1.1 — Step A database dump reference clarification, November 19, 2026  
 **Process approval:** November 19, 2026, by project owner  
-**Document status:** Replacement proposal prepared for owner installation; confirm current installed baseline before replacing  
+**Document status:** Owner-approved process; December 7, 2026 location-only reconciliation proposal for manual installation  
 **Intended WA-relative path:** `standard/WA_File_Development_and_Delivery_Process.md`
 
 ## 1. Purpose and applicability
@@ -22,7 +22,7 @@ Before preparing changes, follow the current authoritative **root `README.md`, m
 - `CLAUDE.md`, `TechSummary.md`, and relevant module, testing and branch records
 - The exact current authoritative files and known dependencies affected by the proposal
 
-The authoritative WA project source is in Google Drive **`My Drive/wonderfulApp`**. The assistant's access to Google Drive, GitHub, existing local WA files, and all environments is **read-only**. Where approved sources conflict, identify the conflict and seek the owner's decision; do not silently override a governing requirement. A policy approval does not certify current-code compliance or approve deployment.
+The authoritative WA project source is in Google Drive `My Drive/WonderfulAppProduction` (production) or `My Drive/WonderfulAppsRender` (development), according to the task. Historical evidence removed during the December 7, 2026 production cleanup is preserved in [My Drive/WonderfulAppProductionArchive](https://drive.google.com/drive/folders/18THF2fISMMkeIhHQPOvxuUcXEiuO4Zu1?usp=sharing), a separate read-only historical/recovery reference, not current source authority. Use the active project first; resolve historical paths within the archive when needed. Do not copy archived source, tests or configuration into the active project without owner approval. The assistant's access to Google Drive, GitHub, existing local WA files, and all environments is **read-only**. Where approved sources conflict, identify the conflict and seek the owner's decision; do not silently override a governing requirement. A policy approval does not certify current-code compliance or approve deployment.
 
 ## 3. Four-step workflow
 
@@ -53,7 +53,7 @@ The authoritative WA project source is in Google Drive **`My Drive/wonderfulApp`
 
 1. The owner downloads the package and follows `install/INSTALL.md`.
 2. The owner manually copies source/document files to their listed local WA project-relative destinations, replacing only the files marked **REPLACE** and adding only those marked **NEW**.
-3. The owner copies/synchronizes the installed project files into the authoritative Google Drive `My Drive/wonderfulApp` location as part of the established manual procedure.
+3. The owner copies/synchronizes the installed project files into the corresponding authoritative Google Drive production or development location identified in §2 as part of the established manual procedure.
 4. The assistant does not modify local files, Google Drive or GitHub. Do not ask the owner to re-explain this already agreed procedure. Request version/hash confirmation only if it materially affects a subsequent safe/correct test or decision.
 5. Keep the owner's `_COPY` backups, verification evidence and rollback directions available as appropriate. When version mismatch or unexpected files are found, stop the affected installation and resolve the difference before proceeding.
 
@@ -133,4 +133,4 @@ Never include secrets, private credentials or sensitive production records in a 
 
 The **A → B → C → D process**, including the mandatory `install/` directory, was explicitly approved by the owner on **November 19, 2026**. Version 1.1 adds the subsequently approved Step A database-dump-first clarification. This replacement is **prepared separately** and does not claim that the earlier version was installed; the owner must verify the current authoritative baseline before replacing the file.
 
-Any future change to this procedure requires owner agreement and, if this file already exists in the authoritative project, a full replacement-file diff, per-file verification report, checksum and appropriate tests. A future cross-reference from the root `README.md` can be proposed separately; this package does **not** modify `README.md`.
+Any future change to this procedure requires owner agreement and, if this file already exists in the authoritative project, a full replacement-file diff, per-file verification report, checksum and appropriate tests. The root `README.md` now references this process. The December 7 location reconciliation preserves the approved A → B → C → D requirements and approval date.

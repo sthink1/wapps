@@ -1,0 +1,75 @@
+--- a/README.md
++++ b/README.md
+@@ -102,8 +102,8 @@
+ ├── docs/                      # Requirements, plans, acceptance and module documentation
+ ├── sql/                       # SQL resources
+ ├── TNNA/                      # Capacitor/Android project (managed separately)
+-├── keepMeLoggedIn/            # Historical authentication design materials
+-├── KeppMeLoggedIn_finalTesting/ # Historical Stage 6 testing materials
++├── change/                    # Current change verification and checksums
++├── install/                   # Current installation instructions
+ ├── logs/                      # Runtime log output; treat as sensitive
+ ├── package.json
+ ├── package-lock.json
+@@ -113,7 +113,7 @@
+ └── CLAUDE.md
+ ```
+ 
+-Other project folders and historical artifacts may be present. The `docs/archive/` directory is for superseded documentation, test records, and snapshots, **not** for live dependencies or active tests. Do not assume archival is approved merely because a file is old.
++Historical evidence removed during the December 7, 2026 production cleanup is preserved in [My Drive/WonderfulAppProductionArchive](https://drive.google.com/drive/folders/18THF2fISMMkeIhHQPOvxuUcXEiuO4Zu1?usp=sharing), a separate read-only historical/recovery reference, not current source authority. Use the active project first; resolve historical paths within the archive when needed. Do not copy archived source, tests or configuration into the active project without owner approval.
+ 
+ **Important:** [`docs/README.md`](docs/README.md) is a *Family Tree-specific* document, not the root Wonderful Apps README; do not replace it with this file.
+ 
+@@ -136,7 +136,7 @@
+ 
+ **Source observation requiring separate disposition:** The December 7 Drive production `services/stage6Environment.js` permits `wapps_production_v2` in the non-production database allowlist. Do not interpret the guard as proof that a test cannot connect to production. Confirm actual target identity and use test-only credentials; do not run a test against production. This documentation package does not alter the guard or claim that an actual incorrect connection occurred.
+ 
+-**Documentation availability:** The December 7 Drive root listing did not contain `docs/`; the exact `docs/` path could not be resolved. References to `docs/` below are retained as intended/historical paths pending owner verification of the local and Drive copies. Do not assume records were deleted or recreate them from memory. Preserve the existing `docs/`, including archived evidence, if present locally. No documentation or security finding is closed merely because production is deployed.
++**Documentation availability:** The owner restored `docs/`, and the updated active Drive inventory confirms its presence. Historical records removed from active production are retained in the separate archive described in §9. No documentation or security finding is closed merely because production is deployed.
+ 
+ TNNA is a separate Capacitor/Android subproject. Signing assets and native device changes remain excluded from documentation cleanup.
+ 
+@@ -153,12 +153,12 @@
+ | File | Purpose |
+ | --- | --- |
+ | [`docs/Stage6_OpenItems.md`](docs/Stage6_OpenItems.md) | Current S6 issue register, evidence and unresolved safeguards |
+-| [`docs/Stage6_Render_TestPlan.md`](docs/Stage6_Render_TestPlan.md) | Formal R01–R20 acceptance matrix and hosted test observations |
++| Archive: `docs/Stage6_Render_TestPlan.md` | Formal R01–R20 acceptance matrix and hosted test observations |
+ | [`docs/WA_Master_Findings_Register_2026-11-16.xlsx`](docs/WA_Master_Findings_Register_2026-11-16.xlsx) | Owner-approved Codex findings and priority reconciliation; verify installed presence and version |
+-| [`docs/WA_R16-R20_Testing_Reconciliation_Addendum_2026-11-16.md`](docs/WA_R16-R20_Testing_Reconciliation_Addendum_2026-11-16.md) | Owner-approved risk-based R16–R20 testing addendum; verify installed presence and version |
++| Archive: `docs/WA_R16-R20_Testing_Reconciliation_Addendum_2026-11-16.md` | Owner-approved risk-based R16–R20 testing addendum; verify installed presence and version |
+ | [`docs/WA_Master_Findings_Register_Review_Notes_2026-11-16.md`](docs/WA_Master_Findings_Register_Review_Notes_2026-11-16.md) | Interpretation limits and proposed priorities for the Master Register; verify installed presence |
+-| [`docs/Stage6_Production_Implementation_Plan.md`](docs/Stage6_Production_Implementation_Plan.md) | Release gates, migration considerations and rollback planning; plan only |
+-| [`docs/Stage6_Document_Cleanup_Review_2026-11-03.md`](docs/Stage6_Document_Cleanup_Review_2026-11-03.md) | Documentation consolidation and cleanup history |
++| Archive: `docs/Stage6_Production_Implementation_Plan.md` | Release gates, migration considerations and rollback planning; plan only |
++| Archive: `docs/Stage6_Document_Cleanup_Review_2026-11-03.md` | Documentation consolidation and cleanup history |
+ | [`TechSummary.md`](TechSummary.md) | Technical architecture and module details; review dated facts against current source |
+ | [`CLAUDE.md`](CLAUDE.md) | Project development guidance; verify against current implementation |
+ | [`standard/WA_Standards_Decision_Register_v1.0_2026-11-12.md`](standard/WA_Standards_Decision_Register_v1.0_2026-11-12.md) | Owner-approved D01–D14 policy decisions; verify later clarifications |
+@@ -187,7 +187,7 @@
+ npm start     # node server.js
+ ```
+ 
+-Do not use these start commands casually during Stage 6 security testing. A correctly configured test-only environment and verified database identity are prerequisites. The package's default `npm test` command is a placeholder, **not** the Stage 6 acceptance suite. Consult `docs/Stage6_Render_TestPlan.md` for controlled test selection, prerequisites, evidence requirements and safety restrictions. Never run a `--run-live`, database-mutating, installer, or concurrency script merely because it appears under `tests/`.
++Do not use these start commands casually during Stage 6 security testing. A correctly configured test-only environment and verified database identity are prerequisites. The package's default `npm test` command is a placeholder, **not** the Stage 6 acceptance suite. Consult the archived `docs/Stage6_Render_TestPlan.md` for controlled test selection, prerequisites, evidence requirements and safety restrictions. Never run a `--run-live`, database-mutating, installer, or concurrency script merely because it appears under `tests/`.
+ 
+ ## 8. Configuration, credentials and backups
+ 
+@@ -199,13 +199,13 @@
+ 
+ ## 9. Documentation and archive policy
+ 
+-The project root `README.md` is the **current general project entry point**. Keep ongoing plans and acceptance requirements in `docs/`. Store superseded installation notes and historical evidence in a clearly separated `docs/archive/` tree only after verifying references, active dependencies, and retention needs. Keep the original filename or a manifest mapping to its previous path.
+-
+-For the December 2026 cleanup, superseded installation notes and historical Stage 6 records were removed from the active root or relocated by the owner; intended archive path is `docs/archive/Stage6/`. Verify actual installed paths when needed. Historical notes are not current setup instructions. Preserve applicable review and test evidence until the independent Stage 6 review is complete. TNNA remains out of scope.
++The project root `README.md` is the **current general project entry point**. Keep ongoing plans and acceptance requirements in `docs/`. Historical evidence removed during the December 7, 2026 production cleanup is preserved in [My Drive/WonderfulAppProductionArchive](https://drive.google.com/drive/folders/18THF2fISMMkeIhHQPOvxuUcXEiuO4Zu1?usp=sharing), a separate read-only historical/recovery reference, not current source authority. Use the active project first; resolve historical paths within the archive when needed. Do not copy archived source, tests or configuration into the active project without owner approval.
++
++The owner confirmed the separate archive snapshot was created before removing historical material from the active production folder. The active local and Drive copies contain the cleaned project; archive records retain their historical context. Keep the archive protected because it includes source, logs and a database dump. Do not use archived instructions as current setup guidance. Preserve accepted evidence and unresolved findings.
+ 
+ ## 10. Release verification and database transition record
+ 
+-The December 7 checkpoint above is dated evidence, not certification of current runtime credentials, complete application behavior or database integrity. Use the latest authoritative dump for the intended environment first; request only missing or necessary live information. The November 19 production transition plan is a historical design record; the owner now reports the production v2 database in use and the test v2 refresh complete. Preserve the original transition plan (`docs/WA_Production_Database_Transition_Plan.md`) and migration/rehearsal evidence; do not repeat migration merely to update documentation.
++The December 7 checkpoint above is dated evidence, not certification of current runtime credentials, complete application behavior or database integrity. Use the latest authoritative dump for the intended environment first; request only missing or necessary live information. The November 19 production transition plan is a historical design record; the owner now reports the production v2 database in use and the test v2 refresh complete. Preserve the original transition plan (archive: `docs/WA_Production_Database_Transition_Plan.md`) and migration/rehearsal evidence; do not repeat migration merely to update documentation.
+ 
+ No production or deployment change is authorized by this documentation update.
+ 

@@ -1,0 +1,80 @@
+--- a/tests/r20.environment-compatibility.offline.test.js
++++ b/tests/r20.environment-compatibility.offline.test.js
+@@ -5,8 +5,8 @@
+ const path = require('node:path');
+ const source = fs.readFileSync(path.join(__dirname, '../services/stage6Environment.js'), 'utf8');
+ const common = {
+-  DB_HOST: 'morty2.heliohost.org', DB_PORT: '3306', DB_USER: 'wapps_test',
+-  DB_NAME: 'wapps_test', DB_SSL: 'required', DB_CONNECTION_LIMIT: '5',
++  DB_HOST: 'morty2.heliohost.org', DB_PORT: '3306', DB_USER: 'wapps_test_v2',
++  DB_NAME: 'wapps_test_v2', DB_SSL: 'required', DB_CONNECTION_LIMIT: '5',
+   NODE_ENV: 'production', WA_ENV: 'staging',
+   APP_PUBLIC_ORIGIN: 'https://wapps-stage6-test.onrender.com',
+   PUBLIC_BASE_URL: 'https://wapps-stage6-test.onrender.com',
+@@ -14,12 +14,12 @@
+ };
+ const production = {
+   ...common, WA_ENV: 'production',
+-  DB_NAME: 'wapps_future_candidate', DB_USER: 'wapps_future_candidate',
+-  WA_PRODUCTION_DB_NAME: 'wapps_future_candidate', WA_PRODUCTION_DB_USER: 'wapps_future_candidate',
+-  APP_PUBLIC_ORIGIN: 'https://future-approved.example.org',
+-  PUBLIC_BASE_URL: 'https://future-approved.example.org',
+-  WA_ALLOWED_ORIGINS: 'https://future-approved.example.org',
+-  WA_PRODUCTION_ORIGIN: 'https://future-approved.example.org',
++  DB_NAME: 'wapps_production_v2', DB_USER: 'wapps_production_v2',
++  WA_PRODUCTION_DB_NAME: 'wapps_production_v2', WA_PRODUCTION_DB_USER: 'wapps_production_v2',
++  APP_PUBLIC_ORIGIN: 'https://production.example.invalid',
++  PUBLIC_BASE_URL: 'https://production.example.invalid',
++  WA_ALLOWED_ORIGINS: 'https://production.example.invalid',
++  WA_PRODUCTION_ORIGIN: 'https://production.example.invalid',
+   WA_PRODUCTION_RELEASE_GATE: 'owner-authorized'
+ };
+ let assertions = 0;
+@@ -39,6 +39,19 @@
+ }
+ (async () => {
+   accepted(common, 'staging', true);
++  const currentLocal = {
++    ...common, WA_ENV: 'local', NODE_ENV: 'development',
++    APP_PUBLIC_ORIGIN: 'http://localhost:8080', PUBLIC_BASE_URL: 'http://localhost:8080',
++    WA_ALLOWED_ORIGINS: 'http://localhost:8080'
++  };
++  accepted(currentLocal, 'local', false);
++  for (const env of [common, currentLocal]) {
++    denied({ ...env, DB_NAME: 'wapps_production_v2', DB_USER: 'wapps_production_v2' },
++      'GROUP0D_TEST_DATABASE_ONLY');
++  }
++  accepted({ ...production, DB_NAME: 'wapps_future_candidate', DB_USER: 'wapps_future_candidate',
++    WA_PRODUCTION_DB_NAME: 'wapps_future_candidate', WA_PRODUCTION_DB_USER: 'wapps_future_candidate' },
++    'production', true);
+   const local = {
+     ...common, WA_ENV: 'local', NODE_ENV: 'development', DB_HOST: 'legacy-test.invalid',
+     DB_NAME: 'sql5838929', DB_USER: 'test_user', DB_SSL: '', DB_CONNECTION_LIMIT: '50',
+@@ -47,7 +60,7 @@
+   };
+   accepted(local, 'local', false);
+   const candidate = accepted(production, 'production', true);
+-  assert.equal(candidate.current.expectedDatabase, 'wapps_future_candidate'); assertions++;
++  assert.equal(candidate.current.expectedDatabase, 'wapps_production_v2'); assertions++;
+   const invalid = [
+     [{...production, WA_ENV: ''}, 'WA_ENV_MODE_NOT_APPROVED'],
+     [{...production, WA_PRODUCTION_RELEASE_GATE: ''}, 'WA_PRODUCTION_RELEASE_NOT_AUTHORIZED'],
+@@ -66,14 +79,16 @@
+     [{...production, PUBLIC_BASE_URL: 'https://other.invalid'}, 'WA_PRODUCTION_ORIGIN_NOT_APPROVED'],
+     [{...production, WA_ALLOWED_ORIGINS: 'https://other.invalid'}, 'GROUP0D_ALLOWED_ORIGINS_MUST_EQUAL_PUBLIC_ORIGIN'],
+     [{...common, DB_NAME: 'wapps_future_candidate'}, 'GROUP0D_TEST_DATABASE_ONLY'],
++    [{...common, DB_NAME: 'wapps_production_v2'}, 'GROUP0D_TEST_DATABASE_ONLY'],
++    [{...production, DB_NAME: 'wapps_test_v2', DB_USER: 'wapps_test_v2', WA_PRODUCTION_DB_NAME: 'wapps_test_v2', WA_PRODUCTION_DB_USER: 'wapps_test_v2'}, 'WA_PRODUCTION_DB_IDENTITY_NOT_APPROVED'],
+     [{...common, WA_ENV: 'production'}, 'WA_PRODUCTION_RELEASE_NOT_AUTHORIZED'],
+     [{...common, DB_SSL: ''}, 'GROUP0D_HELIO_TLS_REQUIRED'],
+     [{...common, DB_CONNECTION_LIMIT: '50'}, 'GROUP0D_HELIO_STAGING_POOL_LIMIT_MUST_BE_FIVE']
+   ];
+   for (const [env, reason] of invalid) denied(env, reason);
+-  const stubPool = { query: async () => [[{DatabaseName:'wapps_future_candidate', TimeZone:'+00:00'}]] };
++  const stubPool = { query: async () => [[{DatabaseName:'wapps_production_v2', TimeZone:'+00:00'}]] };
+   await candidate.verifyDatabaseIdentity(stubPool); assertions++;
+   await assert.rejects(candidate.verifyDatabaseIdentity({query:async()=>[[{DatabaseName:'wapps_test',TimeZone:'+00:00'}]]}), /DATABASE_OR_TIMEZONE_MISMATCH/); assertions++;
+-  await assert.rejects(candidate.verifyDatabaseIdentity({query:async()=>[[{DatabaseName:'wapps_future_candidate',TimeZone:'SYSTEM'}]]}), /DATABASE_OR_TIMEZONE_MISMATCH/); assertions++;
++  await assert.rejects(candidate.verifyDatabaseIdentity({query:async()=>[[{DatabaseName:'wapps_production_v2',TimeZone:'SYSTEM'}]]}), /DATABASE_OR_TIMEZONE_MISMATCH/); assertions++;
+   console.log(`PASS ${assertions} isolated environment assertions; no database, HTTP, filesystem mutation or credential access`);
+ })().catch(e => { console.error(e); process.exitCode = 1; });

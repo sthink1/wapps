@@ -1,0 +1,29 @@
+--- a/standard/WA_Standards_Decision_Register_v1.0_2026-11-12.md
++++ b/standard/WA_Standards_Decision_Register_v1.0_2026-11-12.md
+@@ -4,7 +4,7 @@
+ **Version:** 1.0 — approved policy decisions; implementation pending  
+ **Decision date:** November 12, 2026  
+ **Project:** Wonderful Apps (WA)  
+-**Intended manual installation:** `My Drive/wonderfulApp/standard/`  
++**Original intended manual installation (November 12, 2026):** `My Drive/wonderfulApp/standard/` — historical location; current production/development locations are specified below.  
+ **Authority:** Project-owner decisions D01–D14 in the November 12, 2026 conversation  
+ **Status:** Decision record prepared for owner review and manual installation; **not itself a grant of permission to edit, test, deploy, or change project resources**.
+ 
+@@ -20,7 +20,7 @@
+ - **Preparation authorization** permits creating separate proposed deliverables for review. It is **not** permission to install, change a project file, execute hosted tests, merge, or deploy.
+ - This register is a retrospective record of the conversation, not an independently completed audit of current Google Drive, GitHub, source deployment, database contents, or device behavior.
+ 
+-The existing WA development restrictions remain applicable: Google Drive `My Drive/wonderfulApp` is authoritative; Google Drive, GitHub, and local WA project files are read-only to ChatGPT and reviewing engineers; separately generated deliverables may be downloaded and manually installed by the owner after review. Production and staging services, databases, repositories, and devices may not be changed by the assistant.
++The existing WA development restrictions remain applicable: Google Drive `My Drive/WonderfulAppProduction` (production) or `My Drive/WonderfulAppsRender` (development), according to the task is authoritative; Google Drive, GitHub, and local WA project files are read-only to ChatGPT and reviewing engineers; separately generated deliverables may be downloaded and manually installed by the owner after review. Production and staging services, databases, repositories, and devices may not be changed by the assistant.
+ 
+ ## 2. Decision index
+ 
+@@ -173,7 +173,7 @@
+ 
+ ### D14 — Owner-controlled authority and read-only review
+ 
+-**Approved:** Google Drive `My Drive/wonderfulApp` remains authoritative. The owner controls adoption of standards versions, exceptions, proposed replacements, installation, and deployment. ChatGPT and design engineers may inspect Google Drive, GitHub and local WA files read-only; all new/revised proposed files are delivered **outside the project** for the owner's manual installation following approval.
++**Approved:** Google Drive `My Drive/WonderfulAppProduction` (production) or `My Drive/WonderfulAppsRender` (development), according to the task remains authoritative. The owner controls adoption of standards versions, exceptions, proposed replacements, installation, and deployment. ChatGPT and design engineers may inspect Google Drive, GitHub and local WA files read-only; all new/revised proposed files are delivered **outside the project** for the owner's manual installation following approval.
+ 
+ **Versioned governance:** Each standards release needs version, effective date after approval, change history, applicability, exceptions and traceability to findings/tests. Do not alter repositories, source, folders, services, accounts, databases or installed devices as part of the present review. Preserve independent engineering review before Stage 6 merge/production approval.
+ 

@@ -1,0 +1,24 @@
+--- a/services/stage6Environment.js
++++ b/services/stage6Environment.js
+@@ -2,8 +2,9 @@
+ // Stage 6 environment identity contract: local, staging, and explicitly gated production.
+ const TEST_DB = 'sql5838929';
+ const HELIO_TEST_DB = 'wapps_test';
+-// Owner-approved Morty2 databases for local development and hosted staging.
+-const HELIO_DEVELOPMENT_DATABASES = new Set([HELIO_TEST_DB, 'wapps_production_v2', 'wapps_test_v2']);
++// Owner-approved Morty2 test databases for local development and hosted staging.
++// The active production database must never be in this non-production allowlist.
++const HELIO_DEVELOPMENT_DATABASES = new Set([HELIO_TEST_DB, 'wapps_test_v2']);
+ const HELIO_HOST = 'morty2.heliohost.org';
+ const VALID_MODES = new Set(['local', 'staging', 'production']);
+ const LEGACY_CORS_ORIGINS = Object.freeze(['http://localhost', 'http://localhost:8080', 'https://localhost', 'capacitor://localhost', 'https://wapps.helioho.st', 'https://wapps-ypez.onrender.com']);
+@@ -18,8 +19,7 @@
+   if (mode !== 'production' && helioTest && env.DB_SSL !== 'required') throw new Error('GROUP0D_HELIO_TLS_REQUIRED');
+   if (mode === 'staging' && env.NODE_ENV !== 'production') throw new Error('GROUP0D_STAGING_REQUIRES_NODE_ENV_PRODUCTION');
+   if (mode === 'local' && env.NODE_ENV === 'production') throw new Error('GROUP0D_LOCAL_CANNOT_USE_PRODUCTION_NODE_ENV');
+-  // No production identity is compiled into this test-branch proposal.
+-  // Final candidate database, user, and origin are separately owner-approved
++  // Production database, user, and origin are separately owner-approved
+   // deployment values; the explicit release gate must remain unset in staging.
+   if (mode === 'production') {
+     if (env.WA_PRODUCTION_RELEASE_GATE !== 'owner-authorized') throw new Error('WA_PRODUCTION_RELEASE_NOT_AUTHORIZED');

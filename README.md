@@ -4,8 +4,8 @@
 **Repository:** `sthink1/wapps`  
 **Documentation entry point:** root `README.md`  
 **Standards decision date:** November 12, 2026  
-**Status:** Existing application under development; Stage 6 production-readiness acceptance and independent review remain incomplete.  
-**Current owner-approved priority:** Risk-based production readiness, November 16, 2026 (40-hour planning ceiling).
+**Status:** Production deployed; ongoing development, deferred findings and release-evidence reconciliation remain separate.  
+**Current priority:** Production documentation cleanup and efficient, risk-based development; preserve prior accepted results. The November 16 readiness ceiling remains a historical approved planning constraint, not a new budget.
 
 ## 0. MANDATORY — Read before any Wonderful Apps development or review
 
@@ -16,25 +16,21 @@
 1. **`standard/WA_Core_Programming_Standards_DRAFT_v1.0_2026-11-12.md`** — Twelve daily Core Standards. The owner approved the Step 2 approach and content; verify that this particular file has been installed and designated effective before treating its filename as authoritative.
 2. **`standard/WA_Detailed_Technical_Standards_DRAFT_v0.4.1_3A-3C_2026-11-12.md`** — Detailed technical requirements, contracts, annexes, tests and exceptions. Verify installed name, latest approved version and effective date before use.
 3. **`standard/WA_Standards_Decision_Register_v1.0_2026-11-12.md`** — Owner-approved decisions D01–D14. Later approved clarifications, including full Family Tree administrator privileges and mandatory code comparisons, must be consulted alongside the register until formally incorporated.
-4. **`CLAUDE.md` and `TechSummary.md`** — Project-specific architecture and established coding instructions. Record and resolve any conflicts with approved standards; do not silently rely on outdated administrator wording.
-5. **Current authoritative project files and applicable `docs/` testing records** — Inspect the exact files, dependencies and baseline relevant to the requested task.
+4. **`standard/WA_File_Development_and_Delivery_Process.md`** — Approved A → B → C → D workflow (November 19, 2026), including dump-first database review, exact deliverable comparisons, owner installation and targeted acceptance.
+5. **`CLAUDE.md` and `TechSummary.md`** — Project-specific architecture and established coding instructions. Record and resolve any conflicts with approved standards; do not silently rely on outdated administrator wording.
+6. **Current authoritative project files and applicable `docs/` testing records** — Inspect the exact files, dependencies and baseline relevant to the requested task.
 
 > **Primary rule — preserve existing functionality and appearance.** Do not change existing behavior, calculations, permissions, navigation, appearance, layout, or data handling except as specifically authorized by the project owner. Necessary changes outside the approved scope require separate approval.
 
-### Current release objective and time-budget gate — owner approved November 16, 2026
+### Risk-based work and time management
 
-**Production readiness takes priority over comprehensive standards remediation.** Continue the remaining Stage 6 R16–R20 acceptance work; evaluate and address only demonstrated or credibly material security, privacy, authorization, credential, data-integrity, or essential-function blockers needed for a safe production decision; obtain the mandatory independent design-engineering/security review; investigate and stabilize the existing production Render `wapps` service; and make an explicit, controlled merge/release decision.
+The November 16, 2026 readiness priority and 40-hour planning ceiling applied to the prioritized production-readiness effort; preserve its accepted results and unresolved findings. Do not reopen the comprehensive 124-finding correction program. The production release has since occurred; a deployed commit is not proof of full acceptance or security conformance. Material blockers require evidence-backed disposition and explicit owner approval; preserve the independent-review requirement for affected release decisions.
 
-- **Planning ceiling: 40 hours total** for the remaining prioritized production-readiness effort. Track effort against this ceiling; **stop and seek owner reassessment** if a critical blocker cannot be resolved within it. The ceiling is not evidence of completion, a guarantee of readiness, or permission to waive a necessary safeguard.
-- **Do not start a wholesale 124-finding correction program.** The 63-page Codex examination is a source-level risk inventory, not 124 proven runtime defects or a blanket instruction to rewrite functional files. Classify findings by user impact and release risk; retain nonblocking gaps in the approved register for separately authorized later work, without declaring them compliant or closed.
-- **Release blockers must be dispositioned, not ignored.** Material privacy exposure, unsafe authorization or credentials, possible destructive/duplicate writes, essential-workflow failures, or an unsafe production deployment must be verified and resolved, safely restricted, or otherwise dispositioned with evidence and explicit owner approval before release. Do not override independent-review objections just to meet the time budget.
-- **Maintain approved standards and change controls.** Any file actually revised must meet all applicable approved requirements, use the full-file/diff/verification process below, and pass relevant targeted regression tests. Phased exceptions and deferred modernization remain subject to recorded owner decisions. No scope change or production action is authorized by this README update.
-- **First outstanding testing step:** R16-75 real-browser T09 on a page actually using shared `WA.api`, followed by T10 preservation of unsaved edits and no unsafe automatic mutation replay. Preserve R16-75 T12's 90/90 bounded offline PASS, hosted T06's 3/3 bounded probes, selected T11 evidence, and previously accepted R10/R14/R15 results. Do not repeat accepted tests without a specific regression reason.
-
+For current work, verify agreed acceptance criteria, combine related checks, and stop once sufficient evidence exists. Do not repeat accepted tests without a specific regression reason. Routine operations require proportionate outcome checks, not exhaustive validation. Documentation-only changes require document/diff verification, not application regression testing. Keep essential security, privacy, integrity and production safeguards; stop and seek owner reassessment if a critical blocker cannot be resolved within an agreed budget. The prior R16-75 T09/T10 continuation instruction is historical; consult later evidence before selecting any remaining test.
 
 ### Mandatory change package and approval gate
 
-For **every revised existing source file**, before submitting for approval:
+For **every revised existing file**, before submitting for approval:
 
 - Identify the authoritative original file and its exact version/hash, and the authorization for the requested change.
 - Deliver the **complete** revised file, a complete **original-versus-final unified `.diff`**, and a separate **`.md` change-verification report** accounting for every substantive and formatting difference, even for a one-line change.
@@ -46,11 +42,11 @@ For **every revised existing source file**, before submitting for approval:
 
 ### Authority and read-only operating restrictions
 
-- The authoritative WA source is **Google Drive `My Drive/wonderfulApp`**. The folder `standard/` contains standards, decisions and historical audits. Filenames ending in `DRAFT` or `PROPOSAL` must not be mistaken for an effective installation merely because present.
+- The authoritative WA source is **Google Drive `My Drive/WonderfulAppProduction` for production and `My Drive/WonderfulAppsRender` for development**. The folder `standard/` contains standards, decisions and historical audits. Filenames ending in `DRAFT` or `PROPOSAL` must not be mistaken for an effective installation merely because present.
 - **ChatGPT and design engineers use Google Drive, GitHub and local WA project files strictly read-only.** Do not edit, create, overwrite, move, rename, delete, commit, push, merge or deploy project contents. Proposals must be separate downloadable files for **manual installation by the owner**.
 - No changes to production, staging, Render, databases, credentials, `main`, or native devices without separate, explicit authorization.
 - For source conflicts or uncertain policy applicability, identify the conflict and seek an owner decision. Do not resolve a conflict by assuming that newer timestamps imply authority.
-- The final independent **Stage 6 implementation review** remains required before any merge or production decision. Standards approval, file preparation, and bounded test passes do **not** establish implementation conformance.
+- Independent implementation review remains required where applicable under the approved release standards; do not infer that historical review findings were resolved by deployment. Standards approval, file preparation, and bounded test passes do **not** establish implementation conformance.
 
 ### AI coding assistant discovery
 
@@ -93,7 +89,7 @@ This README is an orientation and standards-discovery document, not a substitute
 ## 3. Project directory guide
 
 ```text
-wonderfulApp/
+WonderfulAppProduction/
 ├── README.md                  # Required project entry point
 ├── standard/                  # Approved standards, decisions, drafts and review history
 ├── server.js                  # Express application and route mounting
@@ -106,8 +102,8 @@ wonderfulApp/
 ├── docs/                      # Requirements, plans, acceptance and module documentation
 ├── sql/                       # SQL resources
 ├── TNNA/                      # Capacitor/Android project (managed separately)
-├── keepMeLoggedIn/            # Historical authentication design materials
-├── KeppMeLoggedIn_finalTesting/ # Historical Stage 6 testing materials
+├── change/                    # Current change verification and checksums
+├── install/                   # Current installation instructions
 ├── logs/                      # Runtime log output; treat as sensitive
 ├── package.json
 ├── package-lock.json
@@ -117,55 +113,52 @@ wonderfulApp/
 └── CLAUDE.md
 ```
 
-Other project folders and historical artifacts may be present. The proposed `archive/` directory is for superseded documentation, test records, and snapshots, **not** for live dependencies or active tests. Do not assume archival is approved merely because a file is old.
+Historical evidence removed during the December 7, 2026 production cleanup is preserved in [My Drive/WonderfulAppProductionArchive](https://drive.google.com/drive/folders/18THF2fISMMkeIhHQPOvxuUcXEiuO4Zu1?usp=sharing), a separate read-only historical/recovery reference, not current source authority. Use the active project first; resolve historical paths within the archive when needed. Do not copy archived source, tests or configuration into the active project without owner approval.
 
 **Important:** [`docs/README.md`](docs/README.md) is a *Family Tree-specific* document, not the root Wonderful Apps README; do not replace it with this file.
 
-## 4. Branches and environments
+## 4. Branches and environments — verified checkpoint — December 7, 2026
 
-### Production
+| Item | Production | Development/test |
+|---|---|---|
+| Local folder under `C:/AppProjectwDB/` | `WonderfulAppsProduction` | `WonderfulAppsRender` |
+| Google Drive reference under My Drive | `WonderfulAppProduction` (singular App) | `WonderfulAppsRender` |
+| Git branch | `main` | `reviseLogIn` |
+| Commit checkpoint (December 7) | `a882d40` | `eb92b15` |
+| Render web service | `wapps-production` | `wapps-stage6-test` |
+| Public origin | `https://wonderfulappscompany.com` | `https://wapps-stage6-test.onrender.com` |
+| Intended HelioHost Morty2 database | `wapps_production_v2` | `wapps_test_v2` |
+| Render instance | Free; paid upgrade planned January 1, 2027 | Free |
 
-- Existing Render service: `wapps`.
-- The `main` branch and production database are protected from unfinished Stage 6 changes.
-- The current production database and connection settings must be verified from the production environment when planning a release; do **not** infer them from a staging file or from old SQL dumps.
+The December 7 Git/Render evidence established production synchronization and matched the development tracking/deployment checkpoint; these are dated observations, not permanent assurances or a guarantee that all local files match Git. The original `wapps` Render service was deleted. Render remains the selected web host; HelioHost remains the database host. Helio web-host migration is deferred, and its branch is retained. The obsolete Helio worktree registration was pruned. The two local worktrees share Git metadata under `WonderfulAppsRender/.git`; the production `.git` file is a pointer, not an independent repository. Do not convert, move or delete either worktree without approval.
 
-### Stage 6 development and staging
+The production release commit identifies the TNNA 1.2 security upgrade and production release. The December 7 production dump `wapps_production_v2_Dump.sql` contains 74 distinct CREATE TABLE definitions (MariaDB 12.3.4, phpMyAdmin 5.2.3). The owner accepted the test refresh by successful import and expected 74-table count; exact row equality was not tested. No further routine refresh testing is required. The test copy contains production data: use approved isolation, session/token handling and email safeguards before live testing. Never use production credentials or database for routine test activity.
 
-- Development branch: `reviseLogIn`.
-- Isolated Render staging service: `wapps-stage6-test`.
-- Staging URL: `https://wapps-stage6-test.onrender.com`.
-- Verified staging database identity as documented on November 3, 2026: HelioHost Morty2, database/user `wapps_test`.
-- Last verified hosted commit in the November 3 acceptance records: `f023cc3` (historical checkpoint). On November 16 the owner reported a clean local `reviseLogIn` working tree, with `HEAD` and `origin/reviseLogIn` both `67626270f8c22e363ded83feea49d3855fd447b1` (`6762627`, `codex review html files`); a Render screenshot showed this commit **Live** on `wapps-stage6-test`. This is a dated Git/deployment checkpoint, **not** proof of exact Google Drive file equality, application acceptance, or production deployment. Recheck live revision if necessary before further hosted assertions.
+**Source observation requiring separate disposition:** The December 7 Drive production `services/stage6Environment.js` permits `wapps_production_v2` in the non-production database allowlist. Do not interpret the guard as proof that a test cannot connect to production. Confirm actual target identity and use test-only credentials; do not run a test against production. This documentation package does not alter the guard or claim that an actual incorrect connection occurred.
 
-The Stage 6 environment guard deliberately restricts permitted test configurations. Do not copy staging environment guards or database identities to production, disable safety checks to make a test pass, or assume that `NODE_ENV=production` implies a production database.
+**Documentation availability:** The owner restored `docs/`, and the updated active Drive inventory confirms its presence. Historical records removed from active production are retained in the separate archive described in §9. No documentation or security finding is closed merely because production is deployed.
 
-### TNNA
+TNNA is a separate Capacitor/Android subproject. Signing assets and native device changes remain excluded from documentation cleanup.
 
-`TNNA/` contains the Android native-app project and has its own build, signing, and testing concerns. TNNA files are **excluded from the current project-file cleanup**. Do not modify Android signing assets or installed applications as part of the Stage 6 documentation cleanup.
+## 5. Stage 6 evidence and continuing priorities
 
-## 5. Current Stage 6 status — not released
+The `reviseLogIn` → `main` production release is no longer a future merge. Preserve all accepted Stage 6 results, including the documented bounded R10/R14/R15 results, R16-75 T12 90/90 offline PASS (November 15), hosted T06 3/3 bounded probes, and selected T11 observations. The November 16 checklist and earlier 70% engineering estimate are historical, not current completeness measurements. Do not infer closure of every R16–R20 item or independent review finding from the production deployment. Reconcile later evidence only when relevant to an actual decision.
 
-Stage 6 introduces and tests browser session persistence, password change/reset, refresh-token rotation and revocation, and related security protections. Later November 2026 evidence records formal **bounded PASS** for R10, R14, and R15; R16-75 T12 **90/90 bounded offline PASS** on November 15; hosted R16 T06 **3/3** bounded malformed-parser probes; and selected T11 logging observations. **R16 real-browser T09 and T10 remain open**; R17–R20 and the final independent review are not complete. Do not promote narrower results into whole-project, native-device, or release certification. The earlier approximately 70% completion estimate is not a measured formal R01–R20 completion fraction.
+The 63-page Codex examination identified 516 source-level candidates and 124 confirmed source-level candidate findings; it was not evidence of 124 separate runtime defects. Preserve the Master Findings Register and reconciliation addendum. Deferred One Tree findings below remain subject to evidence-backed disposition. Preserve the confirmed rollback PWA defect for targeted future discussion; no correction is authorized by this README.
 
-Outstanding acceptance areas include cookie/Origin/CSRF and error caching, authorization failure responses, proxy trust and rate-limit fairness, additional browser coverage, native Android verification, operational recovery and rollback, and independent design/security review. These are tracked in the authoritative documents below.
-
-**Additional current design decisions (November 12, 2026):** Owner-approved D01–D14 standards policies govern proposed future architecture; D05 authorizes preparing an R16-75 correction package **only**, not installation. D08 authorizes a browser token-storage modernization objective, not a selected replacement mechanism. D11 defers additional public geocode and email hardening. Existing bounded R10/R14/R15/R16 results remain historical evidence; implementation conformance and deployment approval are separate.
-
-**Codex examination checkpoint (November 15–16, 2026):** 63 HTML pages examined (five initial pages plus seven batches covering 58 pages), 516 source-level functional candidates, 124 confirmed source-level candidate findings, and separately recorded formatting/procedure exceptions. The owner approved a Master Findings Register and R16–R20 Testing Reconciliation Addendum for risk-based release triage. These artifacts are not executed acceptance tests, do not prove 124 independent defects, and do not require remediation of all findings before release. Verify their manual installation in `docs/` before citing them as installed project documents.
-
-**Release rule:** Complete risk-based acceptance, resolve or explicitly disposition material release blockers, verify production Render health and a safe rollback plan, obtain the mandatory independent design-engineer/security review of the completed implementation, and then make a separate explicit production go/no-go decision. The `reviseLogIn` → `main` merge and any production action require distinct owner authorization. No README update constitutes permission to merge, migrate the production database, change DNS, or deploy.
+The owner-approved D01–D14 standards and later clarifications remain governing policy, distinct from current implementation. Future source changes follow A → B → C → D. No source, DB, Git, DNS, Render or release action follows automatically from this update.
 
 ## 6. Authoritative Stage 6 documents
 
 | File | Purpose |
 | --- | --- |
 | [`docs/Stage6_OpenItems.md`](docs/Stage6_OpenItems.md) | Current S6 issue register, evidence and unresolved safeguards |
-| [`docs/Stage6_Render_TestPlan.md`](docs/Stage6_Render_TestPlan.md) | Formal R01–R20 acceptance matrix and hosted test observations |
+| Archive: `docs/Stage6_Render_TestPlan.md` | Formal R01–R20 acceptance matrix and hosted test observations |
 | [`docs/WA_Master_Findings_Register_2026-11-16.xlsx`](docs/WA_Master_Findings_Register_2026-11-16.xlsx) | Owner-approved Codex findings and priority reconciliation; verify installed presence and version |
-| [`docs/WA_R16-R20_Testing_Reconciliation_Addendum_2026-11-16.md`](docs/WA_R16-R20_Testing_Reconciliation_Addendum_2026-11-16.md) | Owner-approved risk-based R16–R20 testing addendum; verify installed presence and version |
+| Archive: `docs/WA_R16-R20_Testing_Reconciliation_Addendum_2026-11-16.md` | Owner-approved risk-based R16–R20 testing addendum; verify installed presence and version |
 | [`docs/WA_Master_Findings_Register_Review_Notes_2026-11-16.md`](docs/WA_Master_Findings_Register_Review_Notes_2026-11-16.md) | Interpretation limits and proposed priorities for the Master Register; verify installed presence |
-| [`docs/Stage6_Production_Implementation_Plan.md`](docs/Stage6_Production_Implementation_Plan.md) | Release gates, migration considerations and rollback planning; plan only |
-| [`docs/Stage6_Document_Cleanup_Review_2026-11-03.md`](docs/Stage6_Document_Cleanup_Review_2026-11-03.md) | Documentation consolidation and cleanup history |
+| Archive: `docs/Stage6_Production_Implementation_Plan.md` | Release gates, migration considerations and rollback planning; plan only |
+| Archive: `docs/Stage6_Document_Cleanup_Review_2026-11-03.md` | Documentation consolidation and cleanup history |
 | [`TechSummary.md`](TechSummary.md) | Technical architecture and module details; review dated facts against current source |
 | [`CLAUDE.md`](CLAUDE.md) | Project development guidance; verify against current implementation |
 | [`standard/WA_Standards_Decision_Register_v1.0_2026-11-12.md`](standard/WA_Standards_Decision_Register_v1.0_2026-11-12.md) | Owner-approved D01–D14 policy decisions; verify later clarifications |
@@ -194,7 +187,7 @@ npm run dev   # nodemon server.js
 npm start     # node server.js
 ```
 
-Do not use these start commands casually during Stage 6 security testing. A correctly configured test-only environment and verified database identity are prerequisites. The package's default `npm test` command is a placeholder, **not** the Stage 6 acceptance suite. Consult `docs/Stage6_Render_TestPlan.md` for controlled test selection, prerequisites, evidence requirements and safety restrictions. Never run a `--run-live`, database-mutating, installer, or concurrency script merely because it appears under `tests/`.
+Do not use these start commands casually during Stage 6 security testing. A correctly configured test-only environment and verified database identity are prerequisites. The package's default `npm test` command is a placeholder, **not** the Stage 6 acceptance suite. Consult the archived `docs/Stage6_Render_TestPlan.md` for controlled test selection, prerequisites, evidence requirements and safety restrictions. Never run a `--run-live`, database-mutating, installer, or concurrency script merely because it appears under `tests/`.
 
 ## 8. Configuration, credentials and backups
 
@@ -202,39 +195,29 @@ Do not use these start commands casually during Stage 6 security testing. A corr
 - Use environment variables appropriate to the selected environment. Do not copy a production `.env` into staging or vice versa.
 - Treat logs and SQL dumps as potentially sensitive; exclude them from public distribution and follow an approved retention/backup procedure.
 - Use fresh, verified backups and migration rehearsals before any production data change. A snapshot in the project directory is not an independent offsite backup.
-- Check `git status`, `git diff` and the active branch before applying changes. Preserve unrelated changes and avoid altering production or `main` during Stage 6.
+- Check the active branch and relevant Git state before authorized changes. Preserve unrelated changes and protect production and `main`.
 
 ## 9. Documentation and archive policy
 
-The project root `README.md` is the **current general project entry point**. Keep ongoing plans and acceptance requirements in `docs/`. Store superseded installation notes and historical evidence in a clearly separated `archive/` tree only after verifying references, active dependencies, and retention needs. Keep the original filename or a manifest mapping to its previous path.
+The project root `README.md` is the **current general project entry point**. Keep ongoing plans and acceptance requirements in `docs/`. Historical evidence removed during the December 7, 2026 production cleanup is preserved in [My Drive/WonderfulAppProductionArchive](https://drive.google.com/drive/folders/18THF2fISMMkeIhHQPOvxuUcXEiuO4Zu1?usp=sharing), a separate read-only historical/recovery reference, not current source authority. Use the active project first; resolve historical paths within the archive when needed. Do not copy archived source, tests or configuration into the active project without owner approval.
 
-For the November 2026 cleanup, old installation-package READMEs should be archived rather than used as current setup instructions. Preserve applicable review and test evidence until the independent Stage 6 review is complete. TNNA remains out of scope.
+The owner confirmed the separate archive snapshot was created before removing historical material from the active production folder. The active local and Drive copies contain the cleaned project; archive records retain their historical context. Keep the archive protected because it includes source, logs and a database dump. Do not use archived instructions as current setup guidance. Preserve accepted evidence and unresolved findings.
 
-## 10. Verification before using this README for an actual release
+## 10. Release verification and database transition record
 
-This README preserves the original project's orientation, November 12 standards decisions, and November 16 owner-approved 40-hour production-readiness priority. It **does not independently certify** today's local/remote Git state, Google Drive file equality, a currently Live Render deployment, production service health, runtime credentials, the current database schema, or post-November 16 test outcomes. Confirm those facts from authoritative current evidence before development, staging operations or production decisions. **At the 40-hour limit or on discovery of an unresolved critical blocker, stop and obtain an owner decision rather than silently relaxing acceptance or safety requirements.**
+The December 7 checkpoint above is dated evidence, not certification of current runtime credentials, complete application behavior or database integrity. Use the latest authoritative dump for the intended environment first; request only missing or necessary live information. The November 19 production transition plan is a historical design record; the owner now reports the production v2 database in use and the test v2 refresh complete. Preserve the original transition plan (archive: `docs/WA_Production_Database_Transition_Plan.md`) and migration/rehearsal evidence; do not repeat migration merely to update documentation.
 
----
-
-**Change status (November 16, 2026):** Complete replacement README prepared for owner review and manual installation under the previously approved documentation-update scope. The existing authoritative Drive/local/Git files remain unchanged by this package. Referenced standards and reconciliation-file names require verification of actual installed versions.
-
-**Future production database transition — planning decision November 19, 2026**
-
-The owner approved constructing a new production database using the final tested `wapps_test` schema, then populating it with appropriately analyzed and transformed data from the existing production database.
-
-See `docs/WA_Production_Database_Transition_Plan.md` for the agreed approach, safeguards, and future decision points.
-
-This is a planning approval only. No database migration, production cutover, deployment, or branch operation is authorized by this decision.
+No production or deployment change is authorized by this documentation update.
 
 ## Future standards refactoring — planning decision November 19, 2026
 
-After completion of Stage 6 release requirements and the separately authorized `reviseLogIn` → `main` merge, the owner plans to create a new development branch named `refactor`. Its long-term objective is implementation of the approved Wonderful Apps programming standards, beginning with **Phase 1: JavaScript shared-function standardization** based on the findings in `download/WA_Shared_Function_Review_Remaining_2026-11-16/`. Existing functionality, design, privacy, security and business behavior remain protected under CS-01; unrelated HTML/CSS and later standards work require separately approved scope.
+Following the completed production merge, the owner previously planned to create a new development branch named `refactor`. Its long-term objective is implementation of the approved Wonderful Apps programming standards, beginning with **Phase 1: JavaScript shared-function standardization** based on the findings in `download/WA_Shared_Function_Review_Remaining_2026-11-16/`. Existing functionality, design, privacy, security and business behavior remain protected under CS-01; unrelated HTML/CSS and later standards work require separately approved scope.
 
 See `docs/WA_Refractor.md` for the phased approach, controls and acceptance evidence. All development follows `standard/WA_File_Development_and_Delivery_Process.md` (A → B → C → D). Codex in VS Code may inspect local WA source **read-only** and generate proposed replacements and verification packages in a separate directory outside the project; the owner manually installs, tests, and authorizes commits. **This planning decision does not authorize branch creation, source edits, database changes, hosted testing, merges or deployments.** The current production-readiness 40-hour planning ceiling is separate from any future refactoring budget.
 
 ## Deferred One Tree merge redesign — planning decision November 21, 2026
 
-**Status: deferred; not implemented or security-cleared.** The owner considers One Tree essential to Family Tree functionality but has directed that further One Tree adjustments **not interrupt unrelated Stage 6 R16–R20 testing**. Resume comprehensive One Tree design and remediation in a new branch, **`oneTreeM`**, intended to be created **after** a separately approved `reviseLogIn` → `main` merge and **before** broader standards refactoring. Neither that merge nor branch creation is authorized by this note; verify the actual branch state when work resumes.
+**Status: deferred; not implemented or security-cleared.** The owner considers One Tree essential to Family Tree functionality but has directed that further One Tree adjustments **not interrupt unrelated Stage 6 R16–R20 testing**. Resume comprehensive One Tree design and remediation in a new branch, **`oneTreeM`**, planned **before** broader standards refactoring. The production merge has occurred; creation of `oneTreeM` remains a separate decision. Verify actual branch state when work resumes.
 
 **Latest owner-directed functional policy (future design, not current behavior):**
 
@@ -246,9 +229,9 @@ See `docs/WA_Refractor.md` for the phased approach, controls and acceptance evid
 - Consider whether **multiple credible Person matches** should be required before a Tree merge, while accommodating legitimate one-match cases and relationships between distinct Persons. **No threshold has been approved.**
 - Explicitly review whether, how, and for how long someone may **enter, view, or modify another Tree** before, during, and after a merge; separate limited review access from ordinary membership and mutation permissions.
 
-**Unresolved security findings — not waived:** Codex's independent M03 review on November 20, 2026 was **FAIL**: **M03-C01 Critical** (arbitrary target Tree review/merge without independent eligibility proof), **M03-H02 High** (actual `/relationships` and `/related-person` HTTP paths can bypass exact Person membership validation), **M03-H03 High** (unreviewed extra `same` decisions), and **M03-M04 Medium** (privacy-state concurrency window). The H02 issue affects ordinary relationship routes as well as One Tree. These findings remain open, subject to fresh verification and explicit, evidence-backed **release-blocker disposition** (correction, effective server-side restriction, or approved risk decision) before any affected functionality is promoted. **Deferring implementation is not a security PASS and does not itself authorize a commit, merge, or deployment.** A UI-only restriction is not adequate to address server-side authorization defects.
+**Unresolved security findings — not waived:** Codex's independent M03 review on November 20, 2026 was **FAIL**: **M03-C01 Critical** (arbitrary target Tree review/merge without independent eligibility proof), **M03-H02 High** (actual `/relationships` and `/related-person` HTTP paths can bypass exact Person membership validation), **M03-H03 High** (unreviewed extra `same` decisions), and **M03-M04 Medium** (privacy-state concurrency window). The H02 issue affects ordinary relationship routes as well as One Tree. These findings were open at that checkpoint; closure has not been established in this documentation review, and they remain subject to fresh verification and explicit, evidence-backed **release-blocker disposition** (correction, effective server-side restriction, or approved risk decision) before any affected functionality is promoted. **Deferring implementation is not a security PASS and does not itself authorize a commit, merge, or deployment.** A UI-only restriction is not adequate to address server-side authorization defects.
 
-**Current source versus future policy:** On November 21, read-only inspection of the authoritative Google Drive `routes/familyTree.js` confirmed that the existing cross-tree merge path **still enforces privacy authorization for private Persons**. The owner's later decision to remove merge privacy-code prompts is **not installed**. Do not describe planned rules as current implementation.
+**Historical source observation versus future policy:** On November 21, read-only inspection of the authoritative Google Drive `routes/familyTree.js` confirmed that the existing cross-tree merge path **still enforces privacy authorization for private Persons**. The owner's later decision to remove merge privacy-code prompts was **not installed at that checkpoint**; verify current source before relying on it. Do not describe planned rules as current implementation.
 
 **Superseded package:** `WA_M03_Codex_Four_Finding_Consolidated_Candidate_2026-11-20.zip` is **HOLD — DO NOT INSTALL**; it retains the former privacy-code design and does not fully resolve C01. Preserve previous bounded test evidence, but do not equate passing helper-level tests with complete HTTP or committed merge/undo acceptance.
 
@@ -259,11 +242,10 @@ See `docs/WA_Refractor.md` for the phased approach, controls and acceptance evid
 - Root `README.md` §0 and §5 — risk-based readiness, 40-hour planning ceiling, and mandatory disposition of material release blockers.
 - `standard/WA_File_Development_and_Delivery_Process.md` — A → B → C → D change process and independent verification requirements.
 
-**Next action now:** Continue the first genuinely outstanding R16–R20 acceptance item, preserving prior passes. Any safety disposition needed for `reviseLogIn` → `main` must be addressed **separately from** the deferred One Tree feature redesign. The future `oneTreeM` work begins with Step A: review the authoritative source, data model, permissions, matching criteria, conflict-resolution and undo requirements, and the Codex findings; decide requirements before authorizing any build.
+**Next action for One Tree:** Preserve prior passes and unresolved findings. Address safety disposition separately from deferred feature redesign. The future `oneTreeM` work begins with Step A: review the authoritative source, data model, permissions, matching criteria, conflict-resolution and undo requirements, and the Codex findings; decide requirements before authorizing any build.
 
 **No source change, test execution, database modification, branch creation, merge, or deployment is authorized by this README addendum.**
 
 **Hosting independence and scalability** 
 Consider hosting portability and future capacity in current hosting decisions, authorized development and future refactoring. See docs/WA_Hosting_Independence_and_Scalability.md. 
 Preserve existing functionality, security, accepted evidence and release priorities. Infrastructure changes, source corrections, migration and deployment require separate approval under the established A → B → C → D process.
-

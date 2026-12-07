@@ -1,83 +1,348 @@
 --- a/TechSummary.md
 +++ b/TechSummary.md
-@@ -1,8 +1,49 @@
+@@ -1,8 +1,11 @@
  # TechSummary.md – WonderfulApps Architecture & Technical Summary
  
--**Last updated:** October 13, 2026  
-+**Last updated:** November 12, 2026 (policy/documentation reconciliation; source-observation and historic claims separately dated)  
+-**Last updated:** November 12, 2026 (policy/documentation reconciliation; source-observation and historic claims separately dated)  
++**Current status note — December 7, 2026:** `README.md` is the authoritative entry point for current environment and release status, project authority, risk-based testing and A → B → C → D. This guide preserves detailed prior technical descriptions; unless explicitly verified in the December 7 update, implementation details and historical testing observations are dated reference material, not proof of current behavior. Check relevant current source before use. Do not treat a legacy name or configuration example as an instruction to connect to that environment. The production database reference is `wapps_production_v2_Dump.sql` (74 tables); use the latest environment-specific dump first for test work. The TNNA 1.2 production release is recorded in commit `a882d40`; earlier V1.1 validation is historical. Current runtime version/configuration beyond inspected source requires verification only when material.
++
++
++**Last updated:** December 7, 2026 — documentation reconciliation; prior technical descriptions and test evidence retained as dated reference.
  **Project:** WonderfulApps (WA)  
--**Database reference:** `wappsDump.sql`
-+**Database reference:** historical `wappsDump.sql`; current environment schema requires fresh independent verification
-+
-+---
-+
-+## November 12, 2026 — Approved Standards and Current Verification Boundaries
-+
-+**Status:** Owner-approved policy and documentation reconciliation; **not** a certification of code compliance or a deployment authorization. The pre-existing architectural and historical descriptions below are retained unless expressly corrected here.
-+
-+### Mandatory development and source-control hierarchy
-+
-+Before any design, test plan, or source revision, review the project-root `README.md` Section 0, `AGENTS.md` and/or `.github/copilot-instructions.md` as applicable, and the following documents in `standard/`:
-+
-+- `WA_Core_Programming_Standards_DRAFT_v1.0_2026-11-12.md` — twelve Core Programming Standards, expressly approved by the owner on November 12, 2026.
-+- `WA_Detailed_Technical_Standards_DRAFT_v0.4.1_3A-3C_2026-11-12.md` — detailed technical requirements, expressly approved by the owner on November 12, 2026.
-+- `WA_Standards_Decision_Register_v1.0_2026-11-12.md` — D01–D14 approved design policies and unresolved implementation items.
-+
-+The approved status is based on the owner's explicit November 12 approval; legacy `DRAFT` filenames do not override the approval record. If documents conflict, surface the conflict for resolution; source files are evidence of implemented behavior, not authority to override approved policy. For database structure use a **fresh schema/export of the actual intended environment**; historic dumps named in this guide may not reflect its current schema.
-+
-+### Preservation, change-package and `change/` folder
-+
-+**CS-01:** Do not alter existing WA functionality, appearance, business rules, database behavior, API contracts, or application-specific behavior outside expressly approved scope. For **every revised file**, identify the exact current authoritative original and deliver the **complete final proposed file** with a unified original-to-final `.diff`, a standalone `.md` change-verification summary, SHA-256 of the exact delivered file, affected-dependency analysis, and risk-based test evidence. Account separately for formatting-only changes, including existing whole-file HTML pretty-formatting requirements. All newly created source files must be pretty formatted and human-readable. Recheck if the authoritative original changes.
-+
-+Store **documentation artifacts** such as `.diff` comparisons and change-specific `.md` verification reports in the project-root `change/` folder after owner installation. New/revised source files belong in their actual source directories, **not** `change/`. Historical `README_*.md`, `INSTALL_*.md`, test evidence and design records must not be moved automatically based on extension or age; identify dependencies first.
-+
-+**Authority and installation:** Google Drive `My Drive/wonderfulApp` is the owner's authoritative reference; GitHub and the WA local project are strictly read-only for ChatGPT. Create downloadable proposals only. The owner alone authorizes and installs any replacement. Do not modify Render, databases, deployed environments, or `main` merely because documentation was approved.
-+
-+### Administrator policy and current implementation discrepancy
-+
-+**Current approved administrator identity and access policy (November 12, 2026; D01 and approved Step 3B-01):** The administrator is verified centrally through `services/administratorAccess.js`, using the authenticated user's current `UsersT` row. The row must have `IsAdministrator = 1` **and** its `UserName` must match the configured `ADMIN_USERNAME` after trimming and case-insensitive comparison. An absent configuration, missing record, failed verification or either failed condition cannot grant administrator status. A hard-coded `UserID`, a username-only match, a JWT assertion or subscription level is insufficient. After successful verification, the administrator has **full Family Tree authority** to view private data, create and modify records, delete records, manage privacy settings/codes, and transfer Family Tree record ownership, without ordinary-user ownership or privacy-code barriers; all essential validation, relationship integrity, transactions, audit safeguards and approved administrator-transfer workflow remain in force. This Family Tree authority does not automatically confer unrelated system permissions. The subscription override is downstream of verified administrator status, not an alternative identity test. **Current-source limitation:** the Drive copy of `routes/ftPrivacy.js` still contains a local hard-coded `sthink` username check (`isAdmin`); that route has not been certified as conforming, and no source-code correction is authorized by this documentation update.
-+
-+### Stage 6 authentication, API, privacy and compatibility policy
-+
-+- **D02:** Retain the pending / cancellation / completion administrator-account transfer procedure; preserve its identity checks, one-time authorization, transaction boundaries and rollback requirements. **Administrator-account transfer is different from administrator-initiated ownership transfer of Family Tree records.**
-+- **D03 / D04 / D05:** Intentionally created safe client errors use the shared `services/stage6ExpectedClientError.js` `WeakSet` provenance mechanism. Unexpected errors must yield generic client responses even if assigned an HTTP 4xx status. Future API errors use flat `{ "error": "message", "code": "CODE" }` under a gradual, compatibility-tested migration. R16-75 remains **prepare-only / paused**; approval of this policy does not mean the central handler has been fixed.
-+- **D06:** Family Tree privacy codes retain a minimum of four characters, need not be hashed or encrypted, and must remain recoverable as the **same code** through properly verified registered-email recovery. This is the approved design policy; it does not certify a working recovery endpoint. Preserve brute-force precautions and avoid logging codes.
-+- **D07:** Support current Chrome, Edge, Firefox and DuckDuckGo on Windows; Safari on macOS and iPhone/iPad; Chrome on Android. Maintain fail-closed coordinated browser refresh when safe Web Locks support is absent; do not invent a fallback.
-+- **D08 / D09:** Browser token-storage modernization is a staged future design choice, **not** an already deployed architecture. Preserve multiple-device sessions, refresh rotation and replay protection, race safety and account-switch behavior while requiring tests before migration; failed verification must not revoke an existing valid remembered session.
-+- **D10:** Preserve native TNNA's eight-hour access JWT, 180-day rotating refresh credential and conditional up-to-30-day offline continuity, without imposing a new absolute lifetime cap. Native Android Keystore protection remains separate from browser storage design.
-+- **D11:** Preserve existing public `/api/geocode/reverse` and Contact Us `/send-email` behavior; extra endpoint validation, throttling, caching and timeout hardening remains **explicitly deferred**, notwithstanding engineering findings.
-+- **D12–D14:** Use the twelve-rule Core Standards plus detailed annexes; record every change's compliance, tests and approval; preserve reviewer read-only restrictions and owner-controlled release decisions.
-+
-+**Evidence status:** The authoritative Drive `services/administratorAccess.js` source was checked for dual-gate logic; `routes/ftPrivacy.js` still has username-only recognition. Current project-wide compliance, latest deployed SHA, fully reconciled endpoint inventory, and full Stage 6 acceptance were **not** established by this documentation-only change. Preserve prior bounded R10/R14/R15/R16 PASS evidence but do not elevate it to overall certification. Independent engineering review remains required before any production release.
+-**Database reference:** historical `wappsDump.sql`; current environment schema requires fresh independent verification
++**Database reference:** `wapps_production_v2_Dump.sql` (December 7, 2026); consult the correct environment-specific dump first.
  
  ---
  
-@@ -501,14 +542,11 @@
+@@ -26,16 +29,16 @@
  
- A promo may extend the end date or increase plan level, but should not downgrade a user's existing access.
+ Store **documentation artifacts** such as `.diff` comparisons and change-specific `.md` verification reports in the project-root `change/` folder after owner installation. New/revised source files belong in their actual source directories, **not** `change/`. Historical `README_*.md`, `INSTALL_*.md`, test evidence and design records must not be moved automatically based on extension or age; identify dependencies first.
  
--### 6.7 Admin identity override
+-**Authority and installation:** Google Drive `My Drive/wonderfulApp` is the owner's authoritative reference; GitHub and the WA local project are strictly read-only for ChatGPT. Create downloadable proposals only. The owner alone authorizes and installs any replacement. Do not modify Render, databases, deployed environments, or `main` merely because documentation was approved.
++**Authority and installation:** Google Drive `My Drive/WonderfulAppProduction` for production and `My Drive/WonderfulAppsRender` for development is the owner's authoritative reference; GitHub and the WA local project are strictly read-only for ChatGPT. Create downloadable proposals only. The owner alone authorizes and installs any replacement. Do not modify Render, databases, deployed environments, or `main` merely because documentation was approved.
+ 
+ ### Administrator policy and current implementation discrepancy
+ 
+-**Current approved administrator identity and access policy (November 12, 2026; D01 and approved Step 3B-01):** The administrator is verified centrally through `services/administratorAccess.js`, using the authenticated user's current `UsersT` row. The row must have `IsAdministrator = 1` **and** its `UserName` must match the configured `ADMIN_USERNAME` after trimming and case-insensitive comparison. An absent configuration, missing record, failed verification or either failed condition cannot grant administrator status. A hard-coded `UserID`, a username-only match, a JWT assertion or subscription level is insufficient. After successful verification, the administrator has **full Family Tree authority** to view private data, create and modify records, delete records, manage privacy settings/codes, and transfer Family Tree record ownership, without ordinary-user ownership or privacy-code barriers; all essential validation, relationship integrity, transactions, audit safeguards and approved administrator-transfer workflow remain in force. This Family Tree authority does not automatically confer unrelated system permissions. The subscription override is downstream of verified administrator status, not an alternative identity test. **Current-source limitation:** the Drive copy of `routes/ftPrivacy.js` still contains a local hard-coded `sthink` username check (`isAdmin`); that route has not been certified as conforming, and no source-code correction is authorized by this documentation update.
++**Current approved administrator identity and access policy (November 12, 2026; D01 and approved Step 3B-01):** The administrator is verified centrally through `services/administratorAccess.js`, using the authenticated user's current `UsersT` row. The row must have `IsAdministrator = 1` **and** its `UserName` must match the configured `ADMIN_USERNAME` after trimming and case-insensitive comparison. An absent configuration, missing record, failed verification or either failed condition cannot grant administrator status. A hard-coded `UserID`, a username-only match, a JWT assertion or subscription level is insufficient. After successful verification, the administrator has **full Family Tree authority** to view private data, create and modify records, delete records, manage privacy settings/codes, and transfer Family Tree record ownership, without ordinary-user ownership or privacy-code barriers; all essential validation, relationship integrity, transactions, audit safeguards and approved administrator-transfer workflow remain in force. This Family Tree authority does not automatically confer unrelated system permissions. The subscription override is downstream of verified administrator status, not an alternative identity test. **Current-source limitation:** the November 12 Drive copy of `routes/ftPrivacy.js` contained a local hard-coded `sthink` username check (`isAdmin`); that route has not been certified as conforming, and no source-code correction is authorized by this documentation update.
+ 
+ ### Stage 6 authentication, API, privacy and compatibility policy
+ 
+ - **D02:** Retain the pending / cancellation / completion administrator-account transfer procedure; preserve its identity checks, one-time authorization, transaction boundaries and rollback requirements. **Administrator-account transfer is different from administrator-initiated ownership transfer of Family Tree records.**
+-- **D03 / D04 / D05:** Intentionally created safe client errors use the shared `services/stage6ExpectedClientError.js` `WeakSet` provenance mechanism. Unexpected errors must yield generic client responses even if assigned an HTTP 4xx status. Future API errors use flat `{ "error": "message", "code": "CODE" }` under a gradual, compatibility-tested migration. R16-75 remains **prepare-only / paused**; approval of this policy does not mean the central handler has been fixed.
++- **D03 / D04 / D05:** Intentionally created safe client errors use the shared `services/stage6ExpectedClientError.js` `WeakSet` provenance mechanism. Unexpected errors must yield generic client responses even if assigned an HTTP 4xx status. Future API errors use flat `{ "error": "message", "code": "CODE" }` under a gradual, compatibility-tested migration. The November 12 prepare-only/paused status is historical; consult later acceptance records before assessing the central handler. Policy approval alone does not prove implementation.
+ - **D06:** Family Tree privacy codes retain a minimum of four characters, need not be hashed or encrypted, and must remain recoverable as the **same code** through properly verified registered-email recovery. This is the approved design policy; it does not certify a working recovery endpoint. Preserve brute-force precautions and avoid logging codes.
+ - **D07:** Support current Chrome, Edge, Firefox and DuckDuckGo on Windows; Safari on macOS and iPhone/iPad; Chrome on Android. Maintain fail-closed coordinated browser refresh when safe Web Locks support is absent; do not invent a fallback.
+ - **D08 / D09:** Browser token-storage modernization is a staged future design choice, **not** an already deployed architecture. Preserve multiple-device sessions, refresh rotation and replay protection, race safety and account-switch behavior while requiring tests before migration; failed verification must not revoke an existing valid remembered session.
+@@ -43,7 +46,7 @@
+ - **D11:** Preserve existing public `/api/geocode/reverse` and Contact Us `/send-email` behavior; extra endpoint validation, throttling, caching and timeout hardening remains **explicitly deferred**, notwithstanding engineering findings.
+ - **D12–D14:** Use the twelve-rule Core Standards plus detailed annexes; record every change's compliance, tests and approval; preserve reviewer read-only restrictions and owner-controlled release decisions.
+ 
+-**Evidence status:** The authoritative Drive `services/administratorAccess.js` source was checked for dual-gate logic; `routes/ftPrivacy.js` still has username-only recognition. Current project-wide compliance, latest deployed SHA, fully reconciled endpoint inventory, and full Stage 6 acceptance were **not** established by this documentation-only change. Preserve prior bounded R10/R14/R15/R16 PASS evidence but do not elevate it to overall certification. Independent engineering review remains required before any production release.
++**Evidence status:** The authoritative Drive `services/administratorAccess.js` source was checked for dual-gate logic; the November 12 `routes/ftPrivacy.js` snapshot had username-only recognition. Current project-wide compliance, latest deployed SHA, fully reconciled endpoint inventory, and full Stage 6 acceptance were **not** established by this documentation-only change. Preserve prior bounded R10/R14/R15/R16 PASS evidence but do not elevate it to overall certification. Independent engineering review remains required as applicable to release decisions; deployment does not establish closure of earlier findings.
+ 
+ ---
+ 
+@@ -66,9 +69,9 @@
+ - **A centralized Notification / Consent system**
+ - **Family Tree One Tree Merge with snapshot-based Undo One Tree Merge**
+ - **Family Networking with consent verification and blood-relative search**
+-- **Town Notification Native App (TNNA) V1.1 for Android with secure WA login, persistent native sessions, offline local town/city detection, foreground-service background location monitoring, Android TTS announcements, and server-driven update checking**
 -
--`middleware/subscriptionAccess.js` currently recognizes an administrator when:
--
--- `UserID === 1`, or
--- the JWT username matches configured `ADMIN_USERNAME`.
--
--The administrator identity override reports Diamond-equivalent access for subscription evaluation.
-+### 6.7 Administrator identity, privilege scope and subscription override — approved November 12, 2026
+-The current `wappsDump.sql` contains **60 tables**, including:
++- **Town Notification Native App (TNNA) for Android (1.2 production release; earlier V1.1 feature baseline) with secure WA login, persistent native sessions, offline local town/city detection, foreground-service background location monitoring, Android TTS announcements, and server-driven update checking**
 +
-+**Current approved administrator identity and access policy (November 12, 2026; D01 and approved Step 3B-01):** The administrator is verified centrally through `services/administratorAccess.js`, using the authenticated user's current `UsersT` row. The row must have `IsAdministrator = 1` **and** its `UserName` must match the configured `ADMIN_USERNAME` after trimming and case-insensitive comparison. An absent configuration, missing record, failed verification or either failed condition cannot grant administrator status. A hard-coded `UserID`, a username-only match, a JWT assertion or subscription level is insufficient. After successful verification, the administrator has **full Family Tree authority** to view private data, create and modify records, delete records, manage privacy settings/codes, and transfer Family Tree record ownership, without ordinary-user ownership or privacy-code barriers; all essential validation, relationship integrity, transactions, audit safeguards and approved administrator-transfer workflow remain in force. This Family Tree authority does not automatically confer unrelated system permissions. The subscription override is downstream of verified administrator status, not an alternative identity test. **Current-source limitation:** the Drive copy of `routes/ftPrivacy.js` still contains a local hard-coded `sthink` username check (`isAdmin`); that route has not been certified as conforming, and no source-code correction is authorized by this documentation update.
++The earlier schema grouped tables as follows (historical counts; current complete inventory is in §4):
+ 
+ - **8 subscription / entitlement tables**
+ - **6 notification / consent tables**
+@@ -184,7 +187,7 @@
+     v
+ MySQL
+     |
+-    +-- 60 current tables
++    +-- 74 production snapshot tables
+ 
+ Family Tree image/file workflow may also use:
+ Express -> r2Storage.js -> S3-compatible object storage
+@@ -250,66 +253,13 @@
+ 
+ ## 4. Database Inventory
+ 
+-The current database authority is `wappsDump.sql`.
+-
+-### 4.1 Core user/system (4)
+-
+-```text
+-UsersT
+-LoginVerificationT
+-UserSequenceT
+-TrackUsageT
+-```
+-
+-### 4.2 Subscription / entitlement (8)
+-
+-```text
+-AdminSubscriptionGrantT
++**Verified December 7 production snapshot:** `wapps_production_v2_Dump.sql` contains 74 distinct table definitions. This alphabetical inventory is extracted directly from the SQL CREATE TABLE statements; it does not establish current live row counts or test equality. The owner accepted the test refresh by import and 74-table count. The former 56/60-table inventories are superseded.
 +
-+The application can grant an administrator a subscription/entitlement override only **after** centralized verification. The approved Family Tree authority includes data and ownership operations, not just subscription entitlement. The current `routes/ftPrivacy.js` username-only local recognition must be corrected in a **separately authorized source-code package**; documentation approval does not establish deployed compliance.
++```text
++ActivitiesT
++AdminTransferAuditT
++AdminTransferStateT
+ AppT
+-PromoCodeT
+-PromoRedemptionT
+-SubscriptionPlanT
+-SystemSettingsT
+-UserSubscriptionT
+-UserUsageT
+-```
+-
+-### 4.3 Notification / consent (6)
+-
+-```text
+-ConsentTextVersionsT
+-NotificationConsentHistoryT
+-NotificationHistoryT
+-NotificationPreferencesT
+-NotificationSuppressionT
+-UserAgreementHistoryT
+-```
+-
+-### 4.4 Weight and activity (3)
+-
+-```text
+-WeightsT
+-ActivitiesT
+-WeightActivitiesT
+-```
+-
+-### 4.5 Interest (1)
+-
+-```text
+-InterestEarnedT
+-```
+-
+-### 4.6 ETF (3)
+-
+-```text
+-etfActivityT
+-etfCategoryT
+-etfSymbolT
+-```
+-
+-### 4.7 Budget (13)
+-
+-```text
+ BudgetCardT
+ BudgetDescriptionT
+ BudgetEstimateAllowanceT
+@@ -323,12 +273,12 @@
+ BudgetRecurrenceT
+ BudgetRecurrenceWeeklyDayT
+ BudgetSubscriptionT
+-```
+-
+-### 4.8 Family Tree (18)
+-
+-```text
++ConsentTextVersionsT
++etfActivityT
++etfCategoryT
++etfSymbolT
+ FamilyTreeT
++FTContactEmailVerificationT
+ FTContactT
+ FTEventPersonT
+ FTEventT
+@@ -342,19 +292,47 @@
+ FTParentT
+ FTPartnerT
+ FTPersonMergeT
++FTPersonPrivacyT
+ FTPersonT
++FTPetT
++FTPrivacyAttemptT
++FTPrivacyRequestT
++FTPrivacyUnlockT
+ FTRecordArchiveT
+ FTSiblingT
+ FTTreeMergeT
+-```
+-
+-**Total current tables: 56**
+-
+-`wappsDump.sql` already includes the current administrator subscription-grant, notification/consent, Undo One Tree Merge, and Family Networking schema changes. Historical implementation or migration dumps are not the current schema authority.
+-
+-The current `.gitignore` rule `*Dump.sql` intentionally excludes SQL dump files from normal Git tracking. A newly replaced local `wappsDump.sql` therefore may not appear as a VS Code/Git change and is not automatically propagated to GitHub/Render. The dump remains a local/Drive schema and recovery reference.
+-
+-### 4.9 UTC date/time standard
++InterestEarnedT
++LoginIpRateT
++LoginRateT
++LoginVerificationT
++NotificationConsentHistoryT
++NotificationHistoryT
++NotificationPreferencesT
++NotificationSuppressionT
++PasswordResetRateT
++PasswordResetT
++PromoCodeT
++PromoRedemptionT
++SubscriptionPlanT
++SystemSettingsT
++TNNADeviceT
++TNNARefreshTokenT
++TNNAUserT
++TNNAVersionT
++TrackUsageT
++UserAgreementHistoryT
++UserSecurityT
++UserSequenceT
++UsersT
++UserSubscriptionT
++UserUsageT
++WebRefreshTokenT
++WebSessionT
++WeightActivitiesT
++WeightsT
++```
++
++### 4.1 UTC date/time standard
  
- ### 6.8 Administrator subscription grants / Sub Control
+ WA standardizes database/application instants on UTC:
  
-@@ -1374,7 +1412,7 @@
+@@ -365,7 +343,7 @@
+ - `APP_TIMEZONE` remains a business/reporting timezone where a provider API requires a calendar timezone; it does not control database storage.
+ - Existing `TIMESTAMP` history is not rewritten as part of this change. Any migration of existing `DATETIME` data requires a separate field-by-field review before conversion.
+ 
+-### 4.10 TNNA (4)
++### 4.2 TNNA (4)
+ 
+ ```text
+ TNNADeviceT
+@@ -374,7 +352,7 @@
+ TNNAVersionT
+ ```
+ 
+-These tables extend the existing WA `UsersT` identity for the native application. `TNNARefreshTokenT.TokenHash` stores the SHA-256 server representation of refresh credentials; device-side plaintext refresh tokens are encrypted by the native Android account plugin. `TNNAVersionT` is the server source for native update availability.
++The earlier four-table TNNA design extends the existing WA `UsersT` identity for the native application. `TNNARefreshTokenT.TokenHash` stores the SHA-256 server representation of refresh credentials; device-side plaintext refresh tokens are encrypted by the native Android account plugin. `TNNAVersionT` is the server source for native update availability.
+ 
+ ---
+ 
+@@ -544,7 +522,7 @@
+ 
+ ### 6.7 Administrator identity, privilege scope and subscription override — approved November 12, 2026
+ 
+-**Current approved administrator identity and access policy (November 12, 2026; D01 and approved Step 3B-01):** The administrator is verified centrally through `services/administratorAccess.js`, using the authenticated user's current `UsersT` row. The row must have `IsAdministrator = 1` **and** its `UserName` must match the configured `ADMIN_USERNAME` after trimming and case-insensitive comparison. An absent configuration, missing record, failed verification or either failed condition cannot grant administrator status. A hard-coded `UserID`, a username-only match, a JWT assertion or subscription level is insufficient. After successful verification, the administrator has **full Family Tree authority** to view private data, create and modify records, delete records, manage privacy settings/codes, and transfer Family Tree record ownership, without ordinary-user ownership or privacy-code barriers; all essential validation, relationship integrity, transactions, audit safeguards and approved administrator-transfer workflow remain in force. This Family Tree authority does not automatically confer unrelated system permissions. The subscription override is downstream of verified administrator status, not an alternative identity test. **Current-source limitation:** the Drive copy of `routes/ftPrivacy.js` still contains a local hard-coded `sthink` username check (`isAdmin`); that route has not been certified as conforming, and no source-code correction is authorized by this documentation update.
++**Current approved administrator identity and access policy (November 12, 2026; D01 and approved Step 3B-01):** The administrator is verified centrally through `services/administratorAccess.js`, using the authenticated user's current `UsersT` row. The row must have `IsAdministrator = 1` **and** its `UserName` must match the configured `ADMIN_USERNAME` after trimming and case-insensitive comparison. An absent configuration, missing record, failed verification or either failed condition cannot grant administrator status. A hard-coded `UserID`, a username-only match, a JWT assertion or subscription level is insufficient. After successful verification, the administrator has **full Family Tree authority** to view private data, create and modify records, delete records, manage privacy settings/codes, and transfer Family Tree record ownership, without ordinary-user ownership or privacy-code barriers; all essential validation, relationship integrity, transactions, audit safeguards and approved administrator-transfer workflow remain in force. This Family Tree authority does not automatically confer unrelated system permissions. The subscription override is downstream of verified administrator status, not an alternative identity test. **Current-source limitation:** the November 12 Drive copy of `routes/ftPrivacy.js` contained a local hard-coded `sthink` username check (`isAdmin`); that route has not been certified as conforming, and no source-code correction is authorized by this documentation update.
+ 
+ The application can grant an administrator a subscription/entitlement override only **after** centralized verification. The approved Family Tree authority includes data and ownership operations, not just subscription entitlement. The current `routes/ftPrivacy.js` username-only local recognition must be corrected in a **separately authorized source-code package**; documentation approval does not establish deployed compliance.
+ 
+@@ -619,7 +597,7 @@
+ - Render;
+ - Cloudflare R2.
+ 
+-The FreeSQLdatabase row in current source represents the paid MySQL Full plan starting at 100 MB and `$21.15/year`. The provider-plan constants in `routes/track.js` are marked reviewed on `2026-09-20`; provider pricing/limits are time-sensitive and should be re-verified when updated.
++The historical FreeSQLdatabase row represented the paid MySQL Full plan starting at 100 MB and `$21.15/year`. The provider-plan constants in `routes/track.js` are marked reviewed on `2026-09-20`; provider pricing/limits are time-sensitive and should be re-verified when updated.
+ 
+ ### 6.11 Payment state
+ 
+@@ -975,7 +953,7 @@
+ applicationId = com.wonderfulapps.townnotification
+ versionCode   = 2
+ versionName   = 1.1
+-config version = 1.1.0
++historical V1.1 config version = 1.1.0 (not current release authority)
+ apiBaseUrl     = https://wonderfulappscompany.com
+ ```
+ 
+@@ -991,7 +969,7 @@
+ You have entered: <area>
+ ```
+ 
+-When no named town/city is found, monitoring continues silently. V1.1 does not announce counties.
++When no named town/city is found, monitoring continues silently. The earlier V1.1 design did not announce counties; verify the current native code if relevant.
+ 
+ Speech uses Android `TextToSpeech` with `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` and `CONTENT_TYPE_SPEECH`. The service tracks TTS initialization, queue/start/completion, retry, and error status for display in the UI. Bluetooth/Android Auto output still depends partly on Android/car audio routing and should be tested on target hardware after speech-related changes.
+ 
+@@ -1054,7 +1032,7 @@
+ 
+ The user listing includes device/version information. The send-update endpoint emails eligible TNNA users who opted in and links them to the current `TNNAVersionT.DownloadUrl`.
+ 
+-### 10.7 Current tested baseline
++### 10.7 Historical V1.1 tested baseline
+ 
+ As of October 9, 2026, V1.1 has been tested on Android 15 and Android 8. The validation baseline includes email verification, persistent login after app close and full phone restart, foreground/background location monitoring, spoken town announcements, and road testing while Ride with GPS is also used. Android recognized the signed V1.1 APK as an update to V1.0.
+ 
+@@ -1269,29 +1247,11 @@
+ 
+ ## 17. Deployment and Environment
+ 
+-Current CORS origins in `server.js` include:
+-
+-```text
+-http://localhost
+-http://localhost:8080
+-https://wapps.helioho.st
+-https://wapps-ypez.onrender.com
+-```
+-
+-Environment configuration should continue to hold secrets and deployment-specific values such as:
+-
+-- database credentials;
+-- `JWT_SECRET`;
+-- `ADMIN_USERNAME`;
+-- Resend/API credentials;
+-- object-storage credentials;
+-- other third-party service credentials.
+-
+-Do not move secrets into frontend JavaScript or committed source files.
+-
+-Subscription plan definitions and development-entitlement controls belong in the database, not `.env`, unless a future redesign explicitly changes that model.
+-
+----
++See `README.md` §4 for current production/test checkpoints and hosting strategy. The inspected `.node-version` is `24.22.1`; `package.json` declares `npm start` as `node server.js`, `npm run dev` as `nodemon server.js`, and a placeholder `npm test`. These are not authorization to start servers or run live tests.
++
++The inspected `services/stage6Environment.js` requires explicit environment mode, exact origin, and for production a release gate, approved database/user, TLS and bounded pool size. Local/staging allowlist includes legacy `wapps_test`, `wapps_test_v2` **and `wapps_production_v2`**. This is a source observation requiring separate disposition; use isolated test credentials and explicitly verify intended database identity before testing. Production uses the approved public origin, staging requires `https://wapps-stage6-test.onrender.com`, and local requires `http://localhost:8080`. The source also defines legacy CORS origins; those are not current public deployment URLs or proof of active CORS behavior. Inspect actual route/middleware usage if relevant.
++
++Keep DB credentials, JWT secrets, `ADMIN_USERNAME`, Resend/API and storage credentials in environment-specific configuration, never in committed source or browser JavaScript. The inspected `package.json` includes Resend; HTTPS-based email is the established hosting-independent design. Verify actual email implementation only when affected. Subscription and development entitlement data belong in the database under the existing architecture.
+ 
+ ## 18. Static Files and Caching
+ 
+@@ -1327,7 +1287,7 @@
+ ├── r2Storage.js
+ ├── package.json
+ ├── package-lock.json
+-├── wappsDump.sql
++├── wapps_production_v2_Dump.sql
+ ├── subscription_schema.sql
+ ├── CLAUDE.md
+ ├── TechSummary.md
+@@ -1412,7 +1372,7 @@
  ## 21. Current Documentation Principles
  
  1. Current executable code is authoritative for behavior.
--2. `wappsDump.sql` is authoritative for the database schema; under the current `*Dump.sql` ignore rule it is a local/Drive reference rather than a normal Git-tracked deployment file.
-+2. `wappsDump.sql` is a historical/Drive database schema reference, not proof of the current intended environment schema; verify a fresh authoritative export/inspection before designing changes. Database dumps are not automatically Git-tracked deployable migration files.
+-2. `wappsDump.sql` is a historical/Drive database schema reference, not proof of the current intended environment schema; verify a fresh authoritative export/inspection before designing changes. Database dumps are not automatically Git-tracked deployable migration files.
++2. the latest environment-specific SQL dump is a historical/Drive database schema reference, not proof of the current intended environment schema; verify a fresh authoritative export/inspection before designing changes. Database dumps are not automatically Git-tracked deployable migration files.
  3. `subscription_schema.sql` documents/creates the subscription subsystem, but does not replace the full SQL dump as database authority.
  4. Subscription access is server-enforced.
  5. Plan hierarchy is data-driven through `SubscriptionPlanT.PlanLevel`.
+@@ -1440,14 +1400,14 @@
+ 
+ ## Family Tree Phase 1 and Phase 2 — October 2026 Implementation Record
+ 
+-**Source of truth:** Google Drive current `httpdocs/`, `httpdocs/js/`, `routes/`, `server.js`, and `wappsDump.sql`. The phase headings here refer specifically to the October 10–12 Family Tree work, not older Family Networking or One Tree Merge development.
++**Source of truth:** Google Drive current `httpdocs/`, `httpdocs/js/`, `routes/`, `server.js`, and the latest environment-specific SQL dump. The phase headings here refer specifically to the October 10–12 Family Tree work, not older Family Networking or One Tree Merge development.
+ 
+ ### Phase 1 — Favorite Pets and introductory Family Tree labels
+ 
+ - `home.html` Family Tree button includes **with Networking**, **Privacy Locks**, and **Favorite Pets**. Contact Us button includes **Suggestions, Comments, Inquiries**. Those introductory button/text adjustments require no database or backend migration.
+ - `httpdocs/FTPerson.html` contains a **FAVORITE PETS** section between PERSON and BIOLOGICAL PARENTS; UI describes a **four-pet limit** and displays picture, birth/death, age, name/edit, and comment fields.
+ - `httpdocs/js/FTPets.js` implements the pet-related client interactions; `routes/familyTree.js` contains the pet list/create/update/delete endpoints and picture upload/removal endpoints (`/persons/:id/pets` and `/persons/:id/pets/:petID/picture`).
+-- `FTPetT` in `wappsDump.sql` stores `PersonID`, pet name, birth/death details, a **varchar(500)** comment, picture storage key, and auditing fields. The interface limits pictures to **one per pet** and comments to 500 characters.
++- `FTPetT` in the latest environment-specific SQL dump stores `PersonID`, pet name, birth/death details, a **varchar(500)** comment, picture storage key, and auditing fields. The interface limits pictures to **one per pet** and comments to 500 characters.
+ - **Follow-up verification:** exercise pet associations and picture-storage lifecycle across Person moves, tree splits, merges, and deletes; do not claim these pathways fully tested based solely on the pet CRUD implementation.
+ 
+ ### Phase 2 — Person Privacy Locks

@@ -1,14 +1,7 @@
-# R20 Step B independent offline verification — November 22, 2026
+# Documentation-only verification
 
-Executed in a separate workspace, NOT in authoritative WA source/Google Drive/GitHub/Render.
+Reviewed exact Drive baselines, four installed standards/process files, production SQL dump (74 distinct tables), `services/stage6Environment.js`, `services/administratorAccess.js`, `package.json`, `.node-version`, and `TNNA/capacitor.config.json`. Current deployment/branch and test refresh checkpoints are owner-provided December evidence.
 
-- Runtime used for checks: `v22.16.0`. Project configured Node 24.22.1 was **not** available for execution here; local Node-version-specific smoke testing remains required.
-- JavaScript syntax: **5/5 PASS** (`node --check` for all 3 revised application files and 2 new tests).
-- Environment positive/negative isolation: `PASS 27 isolated environment assertions; no database, HTTP, filesystem mutation or credential access`
-- Database-connection construction (mock `mysql2/promise`): `PASS 13 isolated DB connection assertions; mocked mysql pool; zero network or database operations`
-- Static source differences: original-to-final complete unified diffs under `change/`.
-- No real SQL executed, no HTTP listener opened, no Render deployment, and no production credentials used.
-- No functional staging/production login/TNNA/recovery acceptance tests were executed in this workspace.
-- No stage-6 final independent security review performed. Historical One Tree findings and migration/rollback gates remain open.
+PASS: all five complete unified diffs reproduce final delivered bytes; exact SHA-256 recorded. PASS: 74 unique CREATE TABLE names extracted from production dump. No live database, runtime, browser, security or regression tests executed. The documentation scope does not justify them.
 
-**Bounded interpretation:** Offline test success is evidence for isolated environment/configuration contracts only; no assertion that production is ready or that staging runtime regressions pass.
+Limitations: Drive production `docs/` was not listed and exact path did not resolve. Existing references retained as intended/historical; owner should verify copy. No full source or release-evidence reconciliation performed. Current environment guard permits production v2 in non-production modes; separately address when appropriate and do not use production credentials for tests. No source correction included.

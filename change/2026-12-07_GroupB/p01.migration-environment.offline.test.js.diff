@@ -1,0 +1,63 @@
+--- a/tests/p01.migration-environment.offline.test.js
++++ b/tests/p01.migration-environment.offline.test.js
+@@ -28,7 +28,7 @@
+ function deny(env, reason) {
+     assert.throws(() => load(env), { message: reason });
+ }
+-for (const db of ['wapps_test', 'wapps_production_v2', 'wapps_test_v2']) {
++for (const db of ['wapps_test', 'wapps_test_v2']) {
+     const env = { ...staging, DB_NAME: db, DB_USER: db };
+     test(`${db}: approved staging identity and secure cookie`, async () => {
+         const instance = load(env);
+@@ -36,7 +36,7 @@
+         assert.equal(instance.current.mode, 'staging');
+         assert.equal(instance.current.secureCookie, true);
+         await instance.verifyDatabaseIdentity({ query: async () => [[{ DatabaseName: db, TimeZone: '+00:00' }]] });
+-        await assert.rejects(instance.verifyDatabaseIdentity({ query: async () => [[{ DatabaseName: 'wapps_production', TimeZone: '+00:00' }]] }), /DATABASE_OR_TIMEZONE_MISMATCH/);
++        await assert.rejects(instance.verifyDatabaseIdentity({ query: async () => [[{ DatabaseName: 'wapps_production_v2', TimeZone: '+00:00' }]] }), /DATABASE_OR_TIMEZONE_MISMATCH/);
+         await assert.rejects(instance.verifyDatabaseIdentity({ query: async () => [[{ DatabaseName: db, TimeZone: 'SYSTEM' }]] }), /DATABASE_OR_TIMEZONE_MISMATCH/);
+     });
+     for (const [label, patch, reason] of [
+@@ -51,7 +51,7 @@
+         ['wrong base URL', { PUBLIC_BASE_URL: 'https://wrong.invalid' }, 'GROUP0D_STAGING_PUBLIC_BASE_URL_MISMATCH']
+     ]) test(`${db}: reject ${label}`, () => deny({ ...env, ...patch }, reason));
+ }
+-for (const db of ['wapps_production', 'wapps_h109_test', 'wapps_R20_production', 'wapps_unapproved']) {
++for (const db of ['wapps_production_v2', 'wapps_production', 'wapps_h109_test', 'wapps_R20_production', 'wapps_unapproved']) {
+     test(`staging rejects ${db}`, () => deny({ ...staging, DB_NAME: db, DB_USER: db }, 'GROUP0D_TEST_DATABASE_ONLY'));
+ }
+ const localOrigin = 'http://localhost:8080';
+@@ -60,7 +60,7 @@
+     APP_PUBLIC_ORIGIN: localOrigin, PUBLIC_BASE_URL: localOrigin,
+     WA_ALLOWED_ORIGINS: localOrigin
+ };
+-for (const db of ['wapps_test', 'wapps_production_v2', 'wapps_test_v2']) {
++for (const db of ['wapps_test', 'wapps_test_v2']) {
+     const env = { ...local, DB_NAME: db, DB_USER: db };
+     test(`${db}: approved local identity and localhost cookie`, async () => {
+         const instance = load(env);
+@@ -69,7 +69,7 @@
+         assert.equal(instance.current.publicOrigin, localOrigin);
+         assert.equal(instance.current.secureCookie, false);
+         await instance.verifyDatabaseIdentity({ query: async () => [[{ DatabaseName: db, TimeZone: '+00:00' }]] });
+-        await assert.rejects(instance.verifyDatabaseIdentity({ query: async () => [[{ DatabaseName: 'wapps_production', TimeZone: '+00:00' }]] }), /DATABASE_OR_TIMEZONE_MISMATCH/);
++        await assert.rejects(instance.verifyDatabaseIdentity({ query: async () => [[{ DatabaseName: 'wapps_production_v2', TimeZone: '+00:00' }]] }), /DATABASE_OR_TIMEZONE_MISMATCH/);
+         await assert.rejects(instance.verifyDatabaseIdentity({ query: async () => [[{ DatabaseName: db, TimeZone: 'SYSTEM' }]] }), /DATABASE_OR_TIMEZONE_MISMATCH/);
+     });
+     test(`${db}: local retains existing non-hosted pool policy`, () => {
+@@ -85,9 +85,14 @@
+         ['wrong allowed origin', { WA_ALLOWED_ORIGINS: origin }, 'GROUP0D_ALLOWED_ORIGINS_MUST_EQUAL_PUBLIC_ORIGIN']
+     ]) test(`${db}: local rejects ${label}`, () => deny({ ...env, ...patch }, reason));
+ }
+-for (const db of ['wapps_production', 'wapps_h109_test', 'wapps_R20_production', 'wapps_unapproved']) {
++for (const db of ['wapps_production_v2', 'wapps_production', 'wapps_h109_test', 'wapps_R20_production', 'wapps_unapproved']) {
+     test(`local rejects ${db}`, () => deny({ ...local, DB_NAME: db, DB_USER: db }, 'GROUP0D_TEST_DATABASE_ONLY'));
+ }
++for (const env of [local, staging]) {
++    test(`${env.WA_ENV}: production identity remains rejected even with copied release settings`, () => {
++        deny({ ...production, ...env, DB_NAME: 'wapps_production_v2', DB_USER: 'wapps_production_v2' }, 'GROUP0D_TEST_DATABASE_ONLY');
++    });
++}
+ test('production accepts approved production_v2', () => assert.equal(load(production).current.expectedDatabase, 'wapps_production_v2'));
+ test('production requires existing release gate', () => deny({ ...production, WA_PRODUCTION_RELEASE_GATE: '' }, 'WA_PRODUCTION_RELEASE_NOT_AUTHORIZED'));
+ for (const field of ['DB_NAME', 'DB_USER']) {

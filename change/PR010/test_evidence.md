@@ -1,5 +1,0 @@
-# Independent verification
-PASS: 74 CREATE TABLE statements exactly equal to source; 178 ALTER TABLE statements equal after removal of exported AUTO_INCREMENT starting counters; no exported INSERT/REPLACE/DROP/USE/CREATE DATABASE/CREATE USER statements; LoginIpRateT and authentication tables present.
-PASS: Node 22.16.0 syntax checks for provision.cjs and launch.cjs.
-NOT EXECUTED: PowerShell on Windows, MariaDB import/seed/grants, application startup, copied dependency compatibility, network isolation or real browser rehearsal. No local MariaDB server or PowerShell available in build environment. The launcher substitutes email and uses a supplemental TCP guard; it is not a security sandbox. Physical isolation is required. The temporary source inventory excludes nonfunctional files and backup files; runtime completeness must be verified on owner machine. No runtime PASS claimed.
-Standards: root README and approved delivery v1.1 consulted; prior retrieved Core v1.0, Detailed v0.4.1, Decision Register v1.0 are governing. No existing source is revised.

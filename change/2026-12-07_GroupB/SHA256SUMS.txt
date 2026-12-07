@@ -1,0 +1,4 @@
+ec98919c7b67cd28e9faabbfe576734c6fe7afc7ad0afe07cffc6f52c97ed1e8  services/stage6Environment.js
+6e74add521fa50cc45bcf33ea9aa8c8a9f04703e7dd5920cecad738e9029a212  tests/p01.migration-environment.offline.test.js
+cbfb0303a4375d2700378fae86fb004334258aebd248e516379d99ebbc0e3edb  tests/r20.environment-compatibility.offline.test.js
+c4d593f5d7c04cd81f54a0cebc7b8c05dde46ea00a42529e9807f4b2ec49b63d  tests/r20.db-connection.offline.test.js

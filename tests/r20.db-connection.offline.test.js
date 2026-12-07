@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../dbConnection.js'), 'utf8');
-const baseline = { WA_ENV:'staging', DB_HOST:'morty2.heliohost.org', DB_USER:'wapps_test',
-  DB_PASSWORD:'synthetic-never-used', DB_NAME:'wapps_test', DB_PORT:'3306',
+const baseline = { WA_ENV:'staging', DB_HOST:'morty2.heliohost.org', DB_USER:'wapps_test_v2',
+  DB_PASSWORD:'synthetic-never-used', DB_NAME:'wapps_test_v2', DB_PORT:'3306',
   DB_SSL:'required', DB_CONNECTION_LIMIT:'5' };
 let cases = 0;
 function load(patch={}) {
@@ -33,9 +33,16 @@ function load(patch={}) {
 async function main() {
   const staging=load(); assert.equal(staging.created.connectionLimit,5);
   assert.equal(staging.created.ssl.rejectUnauthorized,true);await staging.ready;cases++;
-  const prod=load({WA_ENV:'production',DB_NAME:'wapps_future_candidate',DB_USER:'wapps_future_candidate'});
+  const prod=load({WA_ENV:'production',DB_NAME:'wapps_production_v2',DB_USER:'wapps_production_v2'});
   assert.equal(prod.created.connectionLimit,5);assert.equal(prod.created.ssl.rejectUnauthorized,true);
   await prod.ready;cases++;
+  assert.equal(staging.created.database, 'wapps_test_v2');
+  assert.equal(prod.created.database, 'wapps_production_v2');
+  const currentLocal = load({ WA_ENV: 'local', DB_CONNECTION_LIMIT: '10' });
+  assert.equal(currentLocal.created.database, 'wapps_test_v2');
+  assert.equal(currentLocal.created.ssl.rejectUnauthorized, true);
+  assert.equal(currentLocal.created.connectionLimit, 10);
+  await currentLocal.ready; cases++;
   const local=load({WA_ENV:'local',DB_NAME:'sql5838929',DB_SSL:'',DB_CONNECTION_LIMIT:'50'});
   assert.equal(local.created.ssl,undefined);assert.equal(local.created.connectionLimit,50);await local.ready;cases++;
   for (const patch of [
