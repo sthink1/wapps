@@ -1,0 +1,60 @@
+--- a/docs/WA_Git_Repository_Restructuring_Completion_2026-12-08.md
++++ b/docs/WA_Git_Repository_Restructuring_Completion_2026-12-08.md
+@@ -1,14 +1,14 @@
+ # Wonderful Apps — Git Repository Restructuring Completion Report
+ 
+ **Date:** December 8, 2026  
+-**Status:** Technical restructuring complete; documentation reconciliation prepared for owner installation and acceptance.  
++**Status:** Technical restructuring complete; initial documentation reconciliation installed, verified, committed and deployed; final Option D documentation correction prepared for owner installation and acceptance.  
+ **Repository:** `https://github.com/sthink1/wapps.git`
+ 
+ ## 1. Outcome and scope
+ 
+-The owner completed the one-time restructuring from two linked local worktrees to one independent repository. The original main-only objective was revised by the owner to retain the Render test service and a standby `development` branch. Future projects retain individually named temporary branches, merged and deleted after acceptance and integration; `oneTreeM` and `refactor` remain planned, not created or authorized by this report. No application source, database, credentials or production service change was part of this restructuring. All project operations were executed by the owner; the assistant inspected and advised only.
++The owner completed the one-time restructuring from two linked local worktrees to one independent repository. The original main-only objective was temporarily revised to retain the Render test service and a standby `development` branch. The owner subsequently adopted Option D: retain the test service unused between projects, eliminate the standby branch, and restore the main-only objective. The next anticipated project branch is `reviseMore`, to be created by the owner in VS Code when authorized. Future projects retain individually named temporary branches, merged and deleted after acceptance and integration; `oneTreeM` and `refactor` remain planned, not created or authorized by this report. No application source, database or credentials change was part of this restructuring; production was later automatically redeployed for the initial documentation commit under the established On Commit setting. All project operations were executed by the owner; the assistant inspected and advised only.
+ 
+-## 2. Final accepted checkpoint
++## 2. Initial accepted checkpoint (before Option D)
+ 
+ | Item | Verified or owner-confirmed result |
+ |---|---|
+@@ -27,7 +27,7 @@
+ | Database identities | HelioHost Morty2: production `wapps_production_v2`; test `wapps_test_v2` (owner confirmed test target) |
+ | Active Drive authority after documentation adoption | `My Drive/WonderfulAppProduction` (folder ID `1SBkEcRIb-ekv83-EoZXHkH0cderSHWec`); verify represented branch/baseline |
+ 
+-The production deployment was not changed by this operation. The test-service branch was changed by the owner and deployed successfully. These are dated observations, not standing assurances. Auto-Deploy was On Commit at the test-service checkpoint. A branch change or push can trigger deployment, so authorization must account for the actual service settings.
++The production deployment was not changed during this initial checkpoint. The test-service branch was changed by the owner and deployed successfully. These are dated observations, not standing assurances. Auto-Deploy was On Commit at the test-service checkpoint. A branch change or push can trigger deployment, so authorization must account for the actual service settings.
+ 
+ ## 3. Initial inventory and recovery
+ 
+@@ -60,7 +60,15 @@
+ | 5 — Remote cleanup | Four obsolete branches deleted atomically. Accidental repeated/malformed command produced errors after first successful deletion; separate `git ls-remote --heads origin` confirmed exactly `development` and `main`. No repeated deletion needed. |
+ | 6 — Final Git | Single-branch fetch refspec replaced with standard wildcard; `git fetch --prune origin` created `origin/development`; local and remote tips, upstreams, clean status, independent `.git`, one worktree verified. |
+ 
+-The accepted final Git output included `development 548951c [origin/development]`, `* main 548951c [origin/main]`, `remotes/origin/HEAD -> origin/main`, and exactly two remote head refs. No further restructuring commands or runtime regression tests are necessary for this documentation reconciliation.
++The accepted initial Git output included `development 548951c [origin/development]`, `* main 548951c [origin/main]`, `remotes/origin/HEAD -> origin/main`, and exactly two remote head refs. The following later checkpoint supersedes the two-branch inventory without invalidating the earlier evidence.
++
++### 4.1 Final Option D checkpoint — December 8, 2026
++
++- Owner installed and synchronized the initial 34-file documentation package; 33/33 manifest entries passed (the manifest does not hash itself). VS Code showed 34 changed files.
++- Owner committed and synchronized `main` at `0dff1109bc4845bb3dc363dd666a7cc1728d224a` (Complete WA repository restructuring and documentation reconciliation). Render production reported Live at 11:49 AM after automatic deployment. The owner reaffirmed On Commit as the established production setting.
++- Owner chose Option D: no permanent standby branch; retain `wapps-stage6-test` unused between projects, leaving its previous branch setting unchanged. Assign the next authorized project branch before using it; the old deployed instance may still be accessible.
++- After local and remote ancestry checks, the owner deleted `development` from GitHub and locally (former tip `548951c`). Final output showed only `main` locally and remotely at `0dff1109bc4845bb3dc363dd666a7cc1728d224a`, `origin/HEAD -> origin/main`, and clean status `## main...origin/main`. No new project branch was created.
++- No Render settings, application source or database changes were required for the standby branch deletion. No additional runtime testing was performed. These are dated observations before this final documentation-only correction; its later installation, commit and deployment are not claimed here.
+ 
+ ## 5. Future temporary-project lifecycle
+ 
+@@ -68,10 +76,10 @@
+ 2. Follow A → B → C → D. Owner installs and synchronizes the authoritative Drive folder, recording represented branch/commit and any approved uncommitted changes. Test using test-only environment configuration. Branch switching does not change ignored files automatically.
+ 3. Owner separately authorizes publishing the branch and changing the Render test service to it; confirm database isolation and deployment outcome. Do not change production.
+ 4. After successful acceptance, separately approve integration/release to `main`. Verify actual integration and release results; preserve unique history where needed (especially abandoned work or squash merges). No force push or destructive reset as routine procedure.
+-5. Advance standby `development` to approved `main` by fast-forward when possible; stop on divergence and resolve explicitly. Return test service to standby with authorized deployment and targeted operational checks before deleting its prior source branch.
+-6. Verify no deployment, open work or other material dependency remains and all intended history is integrated or recoverable. Owner deletes completed project branch locally and remotely, then checks status/refs. History-preserving merges retain commits without retaining the branch.
++5. Confirm the test service is no longer required for the completed project. Under Option D, leave it unused with its previous branch setting unchanged; do not synchronize a standby branch, repoint to `main`, or deploy merely for branch closure. The next authorized project assigns a valid new branch and verifies test-only environment configuration before use.
++6. Verify no required deployment, open work or other material dependency remains and all intended history is integrated or recoverable. Owner deletes completed project branch locally and remotely, then checks status/refs. History-preserving merges retain commits without retaining the branch.
+ 
+-No linked worktrees or reconstruction are needed for this ordinary lifecycle. Additional worktrees/concurrent project branches require separate scope. The `oneTreeM` project retains priority ahead of broader `refactor` work, subject to owner approval and applicable unresolved security/release decisions.
++No linked worktrees or reconstruction are needed for this ordinary lifecycle. Additional worktrees/concurrent project branches require separate scope. The next anticipated branch is `reviseMore`; the `oneTreeM` project retains priority ahead of broader `refactor` work, subject to owner approval and applicable unresolved security/release decisions.
+ 
+ ## 6. Recovery and limitations
+ 

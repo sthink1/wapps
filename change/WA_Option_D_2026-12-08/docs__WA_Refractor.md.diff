@@ -1,0 +1,11 @@
+--- a/docs/WA_Refractor.md
++++ b/docs/WA_Refractor.md
+@@ -10,7 +10,7 @@
+ 
+ Refactor the WA application to conform to approved standards over time. **Phase 1 focuses on JavaScript standardization** across shared `.js` files and JavaScript embedded in HTML pages. The wider, comprehensive standards initiative is a *future multi-phase objective*, not authorization to revise unrelated HTML, CSS, server code, or database schemas during Phase 1.
+ 
+-The `reviseLogIn` → `main` release merge has occurred. The refactoring project begins only after applicable Stage 6 readiness/release decisions, the prior One Tree work/dispositions as agreed by the owner, and a separately approved refactoring baseline. The owner creates the `refactor` branch from the approved `main` baseline. Follow the December 8 README project-specific branch lifecycle: `development` is standby test, and `refactor` is closed/deleted only after verified integration and removal of deployment dependencies. No branch creation, merge, staging deployment, production deployment, database change, or source installation is authorized by this document.
++The `reviseLogIn` → `main` release merge has occurred. The refactoring project begins only after applicable Stage 6 readiness/release decisions, the prior One Tree work/dispositions as agreed by the owner, and a separately approved refactoring baseline. The owner creates the `refactor` branch from the approved `main` baseline. Follow the December 8 README project-specific branch lifecycle: `main` is the sole permanent branch; `refactor` is closed/deleted only after verified integration and confirmation that the test service is no longer needed for that project and no other material deployment dependency remains. Under Option D, the test service remains unused between projects, with its previous branch setting left unchanged until reassigned to a new authorized project branch. No branch creation, merge, staging deployment, production deployment, database change, or source installation is authorized by this document.
+ 
+ The existing **40-hour production-readiness planning ceiling does not automatically apply** to this separate future refactoring project. Scope, resource budget, and milestones will be estimated and agreed once the post-merge baseline and remaining findings are reconciled.
+ 
