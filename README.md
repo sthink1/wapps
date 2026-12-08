@@ -42,7 +42,7 @@ For **every revised existing file**, before submitting for approval:
 
 ### Authority and read-only operating restrictions
 
-- The authoritative WA source is **Google Drive `My Drive/WonderfulAppProduction` for production and `My Drive/WonderfulAppsRender` for development**. The folder `standard/` contains standards, decisions and historical audits. Filenames ending in `DRAFT` or `PROPOSAL` must not be mistaken for an effective installation merely because present.
+- The authoritative WA source is **Google Drive `My Drive/WonderfulAppProduction` (sole active project authority; confirm the represented branch and baseline before use)**. The folder `standard/` contains standards, decisions and historical audits. Filenames ending in `DRAFT` or `PROPOSAL` must not be mistaken for an effective installation merely because present.
 - **ChatGPT and design engineers use Google Drive, GitHub and local WA project files strictly read-only.** Do not edit, create, overwrite, move, rename, delete, commit, push, merge or deploy project contents. Proposals must be separate downloadable files for **manual installation by the owner**.
 - No changes to production, staging, Render, databases, credentials, `main`, or native devices without separate, explicit authorization.
 - For source conflicts or uncertain policy applicability, identify the conflict and seek an owner decision. Do not resolve a conflict by assuming that newer timestamps imply authority.
@@ -117,24 +117,33 @@ Historical evidence removed during the December 7, 2026 production cleanup is pr
 
 **Important:** [`docs/README.md`](docs/README.md) is a *Family Tree-specific* document, not the root Wonderful Apps README; do not replace it with this file.
 
-## 4. Branches and environments — verified checkpoint — December 7, 2026
+## 4. Branches and environments — verified checkpoint — December 8, 2026
 
 | Item | Production | Development/test |
 |---|---|---|
-| Local folder under `C:/AppProjectwDB/` | `WonderfulAppsProduction` | `WonderfulAppsRender` |
-| Google Drive reference under My Drive | `WonderfulAppProduction` (singular App) | `WonderfulAppsRender` |
-| Git branch | `main` | `reviseLogIn` |
-| Commit checkpoint (December 7) | `a882d40` | `eb92b15` |
+| Local folder under `C:/AppProjectwDB/` | `WonderfulAppsProduction` | Same independent repository |
+| Google Drive reference under My Drive | `WonderfulAppProduction` (singular App) | Same active Drive folder; verify represented branch |
+| Git branch | `main` | `development` (standby); authorized project branch during active testing |
+| Commit checkpoint (December 8) | `548951c` | `548951c` |
 | Render web service | `wapps-production` | `wapps-stage6-test` |
 | Public origin | `https://wonderfulappscompany.com` | `https://wapps-stage6-test.onrender.com` |
 | Intended HelioHost Morty2 database | `wapps_production_v2` | `wapps_test_v2` |
 | Render instance | Free; paid upgrade planned January 1, 2027 | Free |
 
-The December 7 Git/Render evidence established production synchronization and matched the development tracking/deployment checkpoint; these are dated observations, not permanent assurances or a guarantee that all local files match Git. The original `wapps` Render service was deleted. Render remains the selected web host; HelioHost remains the database host. Helio web-host migration is deferred, and its branch is retained. The obsolete Helio worktree registration was pruned. The two local worktrees share Git metadata under `WonderfulAppsRender/.git`; the production `.git` file is a pointer, not an independent repository. Do not convert, move or delete either worktree without approval.
+On December 8 the owner completed repository restructuring: `C:/AppProjectwDB/WonderfulAppsProduction/.git` is independent, with one registered worktree and a clean checked-out `main`. Local and GitHub `main` and `development` all resolved to `548951c3cfec412d7a5253589441c560c72d5f5e`; the four obsolete branches were deleted after recovery verification. The former local `WonderfulAppsRender` was retired reversibly. Its Drive counterpart is a protected, non-authoritative retired reference pending separate disposition. Render remains the selected web host; HelioHost remains the database host; Helio web-host migration is deferred. The original `wapps` service was deleted previously. See [the restructuring completion report](docs/WA_Git_Repository_Restructuring_Completion_2026-12-08.md) for dated verification and recovery limitations.
 
-The production release commit identifies the TNNA 1.2 security upgrade and production release. The December 7 production dump `wapps_production_v2_Dump.sql` contains 74 distinct CREATE TABLE definitions (MariaDB 12.3.4, phpMyAdmin 5.2.3). The owner accepted the test refresh by successful import and expected 74-table count; exact row equality was not tested. No further routine refresh testing is required. The test copy contains production data: use approved isolation, session/token handling and email safeguards before live testing. Never use production credentials or database for routine test activity.
+### Project-specific branch lifecycle (December 8 policy)
 
-**Source observation requiring separate disposition:** The December 7 Drive production `services/stage6Environment.js` permits `wapps_production_v2` in the non-production database allowlist. Do not interpret the guard as proof that a test cannot connect to production. Confirm actual target identity and use test-only credentials; do not run a test against production. This documentation package does not alter the guard or claim that an actual incorrect connection occurred.
+- `main` is permanent production; `development` is the permanent standby test branch, not the default working branch for all projects.
+- The owner creates an individually named temporary project branch from an approved `main` baseline only after authorization (e.g. `oneTreeM`, then `refactor`). Use that branch for Steps A–D; verify clean state, actual branch/commit, Drive snapshot identity and independent environment configuration before work. Ignored `.env`, `.env.test`, signing assets and local configuration do not necessarily change when switching branches. Never use production credentials for testing.
+- Owner installs approved files locally and synchronizes the designated branch snapshot to the sole active Drive folder; record its branch, commit and any uncommitted approved changes. If Drive and Git differ, resolve provenance before relying on them; use read-only GitHub inspection for other tracked baselines as needed.
+- Owner authorizes hosted test deployment separately, including switching `wapps-stage6-test` to the project branch and confirming test-only configuration. Auto-Deploy can trigger on branch changes or pushes; do not push or change a service without applicable approval.
+- After accepted project testing and separately authorized integration/release into `main`, verify the resulting production baseline; advance `development` to approved `main` by fast-forward when possible (stop on divergence, no force/reset), then return the test service to `development` with authorized deployment and targeted checks. Verify no dependency or unique unpreserved history remains; owner deletes the completed project branch locally and on GitHub. Preserve branch-exclusive history before deletion where necessary, including squash/abandoned work. Merged history ordinarily remains reachable without retaining a branch.
+- Maintain one independent local repository; routine project branch creation/deletion does not require reconstructing Git metadata or repeating the December 8 restructuring. Additional worktrees or concurrent project branches require separately agreed scope.
+
+The earlier production release commit `a882d40` identifies the TNNA 1.2 security upgrade and production release. The December 7 production dump `wapps_production_v2_Dump.sql` contains 74 distinct CREATE TABLE definitions (MariaDB 12.3.4, phpMyAdmin 5.2.3). The owner accepted the test refresh by successful import and expected 74-table count; exact row equality was not tested. No further routine refresh testing is required. The test copy contains production data: use approved isolation, session/token handling and email safeguards before live testing. Never use production credentials or database for routine test activity.
+
+**Historical database guard observation and later evidence:** The earlier December 7 Drive observation found `wapps_production_v2` in the non-production allowlist. The December 8 handoff records Group B corrections rejecting that database in local/staging modes and owner-reported 56 passing offline tests. The separate `test-config.js` proposal passed 13/13 independent offline checks; owner-local execution was not confirmed. The handoff does not prove every correction is on `main` or deployed: `reviseLogIn` had one exclusive commit preserved in recovery, not merged during restructuring. Verify exact current branch/source and actual test database identity before relevant testing; never run a test against production. The owner confirmed `wapps-stage6-test` uses `wapps_test_v2` and accepted limited operation after the branch transition. Preserve the earlier finding and bounded evidence; do not infer blanket isolation or release clearance.
 
 **Documentation availability:** The owner restored `docs/`, and the updated active Drive inventory confirms its presence. Historical records removed from active production are retained in the separate archive described in §9. No documentation or security finding is closed merely because production is deployed.
 
@@ -205,13 +214,13 @@ The owner confirmed the separate archive snapshot was created before removing hi
 
 ## 10. Release verification and database transition record
 
-The December 7 checkpoint above is dated evidence, not certification of current runtime credentials, complete application behavior or database integrity. Use the latest authoritative dump for the intended environment first; request only missing or necessary live information. The November 19 production transition plan is a historical design record; the owner now reports the production v2 database in use and the test v2 refresh complete. Preserve the original transition plan (archive: `docs/WA_Production_Database_Transition_Plan.md`) and migration/rehearsal evidence; do not repeat migration merely to update documentation.
+The December 8 checkpoint above is dated evidence, not certification of current runtime credentials, complete application behavior or database integrity. Use the latest authoritative dump for the intended environment first; request only missing or necessary live information. The November 19 production transition plan is a historical design record; the owner now reports the production v2 database in use and the test v2 refresh complete. Preserve the original transition plan (archive: `docs/WA_Production_Database_Transition_Plan.md`) and migration/rehearsal evidence; do not repeat migration merely to update documentation.
 
 No production or deployment change is authorized by this documentation update.
 
 ## Future standards refactoring — planning decision November 19, 2026
 
-Following the completed production merge, the owner previously planned to create a new development branch named `refactor`. Its long-term objective is implementation of the approved Wonderful Apps programming standards, beginning with **Phase 1: JavaScript shared-function standardization** based on the findings in `download/WA_Shared_Function_Review_Remaining_2026-11-16/`. Existing functionality, design, privacy, security and business behavior remain protected under CS-01; unrelated HTML/CSS and later standards work require separately approved scope.
+Following the completed production merge, the owner retains the planned project-specific branch `refactor`, to be created from approved `main` only when separately authorized. Its long-term objective is implementation of the approved Wonderful Apps programming standards, beginning with **Phase 1: JavaScript shared-function standardization** based on the findings in `download/WA_Shared_Function_Review_Remaining_2026-11-16/`. Existing functionality, design, privacy, security and business behavior remain protected under CS-01; unrelated HTML/CSS and later standards work require separately approved scope.
 
 See `docs/WA_Refractor.md` for the phased approach, controls and acceptance evidence. All development follows `standard/WA_File_Development_and_Delivery_Process.md` (A → B → C → D). Codex in VS Code may inspect local WA source **read-only** and generate proposed replacements and verification packages in a separate directory outside the project; the owner manually installs, tests, and authorizes commits. **This planning decision does not authorize branch creation, source edits, database changes, hosted testing, merges or deployments.** The current production-readiness 40-hour planning ceiling is separate from any future refactoring budget.
 

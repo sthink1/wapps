@@ -1,6 +1,6 @@
 # TechSummary.md – WonderfulApps Architecture & Technical Summary
 
-**Current status note — December 7, 2026:** `README.md` is the authoritative entry point for current environment and release status, project authority, risk-based testing and A → B → C → D. This guide preserves detailed prior technical descriptions; unless explicitly verified in the December 7 update, implementation details and historical testing observations are dated reference material, not proof of current behavior. Check relevant current source before use. Do not treat a legacy name or configuration example as an instruction to connect to that environment. The production database reference is `wapps_production_v2_Dump.sql` (74 tables); use the latest environment-specific dump first for test work. The TNNA 1.2 production release is recorded in commit `a882d40`; earlier V1.1 validation is historical. Current runtime version/configuration beyond inspected source requires verification only when material.
+**Current status note — December 7, 2026 (authority reconciled December 8):** `README.md` is the authoritative entry point for current environment and release status, project authority, risk-based testing and A → B → C → D. This guide preserves detailed prior technical descriptions; unless explicitly verified in the December 7 update, implementation details and historical testing observations are dated reference material, not proof of current behavior. Check relevant current source before use. Do not treat a legacy name or configuration example as an instruction to connect to that environment. The production database reference is `wapps_production_v2_Dump.sql` (74 tables); use the latest environment-specific dump first for test work. The TNNA 1.2 production release is recorded in commit `a882d40`; earlier V1.1 validation is historical. Current runtime version/configuration beyond inspected source requires verification only when material.
 
 
 **Last updated:** December 7, 2026 — documentation and external archive reconciliation; prior technical descriptions and test evidence retained as dated reference.
@@ -31,7 +31,7 @@ Store **documentation artifacts** such as `.diff` comparisons and change-specifi
 
 **Historical archive:** See root `README.md` §9 for the separate production archive and its non-authoritative status.
 
-**Authority and installation:** Google Drive `My Drive/WonderfulAppProduction` for production and `My Drive/WonderfulAppsRender` for development is the owner's authoritative reference; GitHub and the WA local project are strictly read-only for ChatGPT. Create downloadable proposals only. The owner alone authorizes and installs any replacement. Do not modify Render, databases, deployed environments, or `main` merely because documentation was approved.
+**Authority and installation:** Google Drive `My Drive/WonderfulAppProduction` (sole active project authority; confirm the represented branch and baseline before use) is the owner's authoritative reference; GitHub and the WA local project are strictly read-only for ChatGPT. Create downloadable proposals only. The owner alone authorizes and installs any replacement. Do not modify Render, databases, deployed environments, or `main` merely because documentation was approved.
 
 ### Administrator policy and current implementation discrepancy
 

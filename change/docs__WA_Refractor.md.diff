@@ -1,0 +1,28 @@
+--- a/docs/WA_Refractor.md
++++ b/docs/WA_Refractor.md
+@@ -3,14 +3,14 @@
+ **Document:** `docs/WA_Refractor.md`  
+ **Status:** Owner-approved planning direction; implementation not authorized by this document  
+ **Decision date:** November 19, 2026  
+-**Future branch:** `refactor` (exact spelling; create only after the owner-authorized `reviseLogIn` → `main` merge)  
++**Future branch:** `refactor` (exact spelling; create from approved `main` only after separate authorization and required prior One Tree/release dispositions)  
+ **Primary objective:** Implement the approved Wonderful Apps programming standards in controlled phases without changing existing behavior, appearance, calculations, permissions, privacy, or security except where explicitly authorized.
+ 
+ ## 1. Purpose and boundaries
+ 
+ Refactor the WA application to conform to approved standards over time. **Phase 1 focuses on JavaScript standardization** across shared `.js` files and JavaScript embedded in HTML pages. The wider, comprehensive standards initiative is a *future multi-phase objective*, not authorization to revise unrelated HTML, CSS, server code, or database schemas during Phase 1.
+ 
+-The refactoring project begins only after Stage 6 readiness/release decisions, the controlled `reviseLogIn` → `main` merge, and a separately approved refactoring baseline. The owner creates the `refactor` branch from the approved `main` baseline. No branch creation, merge, staging deployment, production deployment, database change, or source installation is authorized by this document.
++The `reviseLogIn` → `main` release merge has occurred. The refactoring project begins only after applicable Stage 6 readiness/release decisions, the prior One Tree work/dispositions as agreed by the owner, and a separately approved refactoring baseline. The owner creates the `refactor` branch from the approved `main` baseline. Follow the December 8 README project-specific branch lifecycle: `development` is standby test, and `refactor` is closed/deleted only after verified integration and removal of deployment dependencies. No branch creation, merge, staging deployment, production deployment, database change, or source installation is authorized by this document.
+ 
+ The existing **40-hour production-readiness planning ceiling does not automatically apply** to this separate future refactoring project. Scope, resource budget, and milestones will be estimated and agreed once the post-merge baseline and remaining findings are reconciled.
+ 
+@@ -79,7 +79,7 @@
+ 
+ ### C — Owner installs
+ 
+-The owner manually copies the approved ZIP's operational files into the correct local WA paths, then copies/synchronizes them to authoritative Google Drive `My Drive/wonderfulApp` according to the established process. Assistants do not install, commit, sync or change authoritative files. Confirm a particular installed version only where necessary for safety or acceptance.
++The owner manually copies the approved ZIP's operational files into the correct local WA paths, then copies/synchronizes them to authoritative Google Drive `My Drive/WonderfulAppProduction` (sole active project authority; confirm the represented branch and baseline before use) according to the established process. Assistants do not install, commit, sync or change authoritative files. Confirm a particular installed version only where necessary for safety or acceptance.
+ 
+ ### D — Local acceptance, then controlled branch actions
+ 

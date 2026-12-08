@@ -28,7 +28,7 @@ For **every revised existing file**, obtain and identify the **exact authoritati
 
 ### CS-02 — Use authoritative sources and obtain explicit approval
 
-Start from current authoritative files in `My Drive/WonderfulAppProduction` (production) or `My Drive/WonderfulAppsRender` (development), according to the task; identify the original file ID/revision and any differing GitHub, local, staging, or schema baselines. Verify the permitted task scope, callers, affected files and applicable standards before proposing changes. Never assume a historical pinned commit is current. Prepare separate downloads only. No writing to Drive, GitHub, local WA, Render, or database systems under read-only review authorization. **Owner approval is required before installation**, including for supporting changes and exceptions.
+Start from current authoritative files in `My Drive/WonderfulAppProduction` (sole active project authority; confirm the represented branch and baseline before use); identify the original file ID/revision and any differing GitHub, local, staging, or schema baselines. Verify the permitted task scope, callers, affected files and applicable standards before proposing changes. Never assume a historical pinned commit is current. Prepare separate downloads only. No writing to Drive, GitHub, local WA, Render, or database systems under read-only review authorization. **Owner approval is required before installation**, including for supporting changes and exceptions.
 
 **Detailed references:** `WA-CORE-001`, `WA-REVIEW-001`; Annexes D, G. **Policy:** D13/D14.
 

@@ -1,14 +1,30 @@
 # Verification — README.md
 
-- Action: REPLACE, documentation only.
-- Original: exact updated Google Drive production copy retrieved December 7, 2026.
-- Original SHA-256: `42f73c479d623690d4ea861cd0ee51b9dccb51dcf0678c7b2a78379253fb4dd4`
-- Final SHA-256: `a31aad392a060664ce068056ca0dd335c3fa9a2776309fbf5ffab548f3b9551b`
-- Original/final bytes: 31022 / 29163.
-- Original line-ending convention preserved; final newline normalized if necessary.
-- Scope: Updated project/release/environment checkpoint, required four-step process, risk-based testing, data refresh, Git worktrees, hosting, documentation location caveat, historical release priorities and One Tree status. Preserved detailed One Tree findings and approved decisions; did not mark them closed.
-- Complete unified diff: `README.md.diff`; all changed lines are shown there.
-- PASS: applying the exact diff to an independent original copy reproduced the delivered bytes.
-- No executable source, configuration, schema, tests or deployed files changed. Runtime tests not run; documentation-only scope.
-- Limitations: historical module claims are not a full current-source certification; README records unavailable docs path and non-production allowlist issue.
-- Rollback: restore owner-held `_COPY` of `README.md`; restore Drive copy manually if already synchronized.
+**Classification:** REPLACE  
+**Authoritative original:** Google Drive `My Drive/WonderfulAppProduction/README.md`, raw bytes retrieved December 8, 2026.  
+**Original SHA-256:** `65263b073828afa8ff08158f3c234aa28f8d60de1b6e188e61db98a6c493e460`  
+**Final SHA-256:** `d69d0614c6c6153b5fbab26900c417c01abdbd00438d87e8df0508efb7f6c71e`  
+**Original/final bytes:** 29308 / 32290
+
+## Authorized changes
+
+- Correct active authority (1 occurrence).
+- Date final checkpoint (1 occurrence).
+- Unify local repository (1 occurrence).
+- Unify Drive reference (1 occurrence).
+- Record standby branch (1 occurrence).
+- Record verified commit (1 occurrence).
+- Replace outdated environment checkpoint and document approved lifecycle (1 occurrence).
+- Distinguish release from current cleanup commit (1 occurrence).
+- Reconcile historical guard evidence without claiming deployment (1 occurrence).
+- Update checkpoint reference (1 occurrence).
+- Preserve refactor branch policy (1 occurrence).
+
+## Verification
+
+- Complete unified original-to-final diff: `change/README.md.diff`.
+- PASS: exact original bytes reproduced after reverse patch; forward patch reproduced final bytes, with Git apply check passing in an isolated copy.
+- PASS: UTF-8 and original CRLF line endings preserved; complete replacement retained, not a snippet.
+- No application, standards substance, security gate or deployment configuration changes intended. Review the complete diff for precise textual scope.
+- Runtime tests not performed: Markdown-only change; no runtime regression requirement.
+- Owner must confirm installed baseline checksum before replacement; stop on mismatch, preserve `_COPY` backup and restore it if necessary.

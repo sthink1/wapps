@@ -1,14 +1,21 @@
 # Verification — CLAUDE.md
 
-- Action: REPLACE, documentation only.
-- Original: exact updated Google Drive production copy retrieved December 7, 2026.
-- Original SHA-256: `30ffe6420686eed6eed1685ad2e0e60f7d5621c3e54a0a7e4f56f66b003153c4`
-- Final SHA-256: `527943e3829baac952dade663530bd0f915f5bfeed5dd11386fa8fd50ffd2ea8`
-- Original/final bytes: 67686 / 68156.
-- Original line-ending convention preserved; final newline normalized if necessary.
-- Scope: Updated entrypoint/status, authority and dump terminology, replaced duplicate obsolete database inventory with TechSummary reference, dated prior TNNA and security/provider observations; retained detailed technical guidance and historical tests.
-- Complete unified diff: `CLAUDE.md.diff`; all changed lines are shown there.
-- PASS: applying the exact diff to an independent original copy reproduced the delivered bytes.
-- No executable source, configuration, schema, tests or deployed files changed. Runtime tests not run; documentation-only scope.
-- Limitations: historical module claims are not a full current-source certification; README records unavailable docs path and non-production allowlist issue.
-- Rollback: restore owner-held `_COPY` of `CLAUDE.md`; restore Drive copy manually if already synchronized.
+**Classification:** REPLACE  
+**Authoritative original:** Google Drive `My Drive/WonderfulAppProduction/CLAUDE.md`, raw bytes retrieved December 8, 2026.  
+**Original SHA-256:** `1592af227610ea87c6711cbbbbaa5e325487f2a04e84762f2d2258e45cb268e2`  
+**Final SHA-256:** `d9e52f734667d226b1c1c714cd81b7f020085862db40d6fe2c2b6d5dbbad418d`  
+**Original/final bytes:** 68309 / 68365
+
+## Authorized changes
+
+- Correct authority; use README branch lifecycle (1 occurrence).
+- Preserve technical checkpoint date (1 occurrence).
+
+## Verification
+
+- Complete unified original-to-final diff: `change/CLAUDE.md.diff`.
+- PASS: exact original bytes reproduced after reverse patch; forward patch reproduced final bytes, with Git apply check passing in an isolated copy.
+- PASS: UTF-8 and original CRLF line endings preserved; complete replacement retained, not a snippet.
+- No application, standards substance, security gate or deployment configuration changes intended. Review the complete diff for precise textual scope.
+- Runtime tests not performed: Markdown-only change; no runtime regression requirement.
+- Owner must confirm installed baseline checksum before replacement; stop on mismatch, preserve `_COPY` backup and restore it if necessary.
