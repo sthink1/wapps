@@ -45,7 +45,7 @@ Store **documentation artifacts** such as `.diff` comparisons and change-specifi
 
 **Historical archive:** See root `README.md` §9 for the separate production archive and its non-authoritative status.
 
-**Authority and installation:** Google Drive `My Drive/WonderfulAppProduction` (sole active project authority; confirm the represented branch and baseline before use) is the owner's authoritative reference; GitHub and the WA local project are strictly read-only for ChatGPT. Create downloadable proposals only. The owner alone authorizes and installs any replacement. Do not modify Render, databases, deployed environments, or `main` merely because documentation was approved.
+**Authority and installation:** Use Google Drive `My Drive/WonderfulAppProduction` when `main` is the only active project branch, or `My Drive/WonderfulAppsRender` when a temporary development branch is active. There is exactly one active development authority at a time; confirm the branch, commit and uncommitted candidate changes before use. Install and synchronize only the active worktree; the other worktree is not a routine change destination. Urgent production work requires separate owner authorization; GitHub and the WA local project are strictly read-only for ChatGPT. Create downloadable proposals only. The owner alone authorizes and installs any replacement. Do not modify Render, databases, deployed environments, or `main` merely because documentation was approved.
 
 ### Administrator policy and current implementation discrepancy
 

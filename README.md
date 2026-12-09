@@ -42,7 +42,7 @@ For **every revised existing file**, before submitting for approval:
 
 ### Authority and read-only operating restrictions
 
-- The authoritative WA source is **Google Drive `My Drive/WonderfulAppProduction` (sole active project authority; confirm the represented branch and baseline before use)**. The folder `standard/` contains standards, decisions and historical audits. Filenames ending in `DRAFT` or `PROPOSAL` must not be mistaken for an effective installation merely because present.
+- **One repository, two working folders, one active development authority.** The authoritative WA source is Google Drive `My Drive/WonderfulAppProduction` when `main` is the only active project branch, or `My Drive/WonderfulAppsRender` when a temporary development branch is active. There is exactly one active development authority at a time; confirm the branch, commit and uncommitted candidate changes before use. The production snapshot is a preserved baseline during development, not a second routine development destination. Urgent production work requires separate owner authorization. The folder `standard/` contains standards, decisions and historical audits. Filenames ending in `DRAFT` or `PROPOSAL` must not be mistaken for an effective installation merely because present.
 - **ChatGPT and design engineers use Google Drive, GitHub and local WA project files strictly read-only.** Do not edit, create, overwrite, move, rename, delete, commit, push, merge or deploy project contents. Proposals must be separate downloadable files for **manual installation by the owner**.
 - No changes to production, staging, Render, databases, credentials, `main`, or native devices without separate, explicit authorization.
 - For source conflicts or uncertain policy applicability, identify the conflict and seek an owner decision. Do not resolve a conflict by assuming that newer timestamps imply authority.
@@ -117,29 +117,36 @@ Historical evidence removed during the December 7, 2026 production cleanup is pr
 
 **Important:** [`docs/README.md`](docs/README.md) is a *Family Tree-specific* document, not the root Wonderful Apps README; do not replace it with this file.
 
-## 4. Branches and environments — verified checkpoint — December 8, 2026
+## 4. Branches and environments — December 8–9, 2026 checkpoint
 
 | Item | Production | Development/test |
 |---|---|---|
-| Local folder under `C:/AppProjectwDB/` | `WonderfulAppsProduction` | Same independent repository |
-| Google Drive reference under My Drive | `WonderfulAppProduction` (singular App) | Same active Drive folder; verify represented branch |
-| Git branch | `main` (sole permanent branch) | No active project branch; Render retains obsolete `development` setting until next authorized project |
-| Commit checkpoint (December 8, after initial documentation reconciliation) | `0dff110` | Last verified deployment `548951c`; unused between projects |
+| Local folder under `C:/AppProjectwDB/` | `WonderfulAppsProduction` (primary `.git` directory) | `WonderfulAppsRender` (linked `.git` file) |
+| Google Drive reference under My Drive | `WonderfulAppProduction` (singular App) | `WonderfulAppsRender` |
+| Active development authority | Only between projects | Only while a project branch is active (current) |
+| Git branch | `main` (sole permanent branch) | `reviseMore` (temporary project branch) |
+| Local branch checkpoint (December 8, worktree creation) | `ebe68e7`, clean | `ebe68e7`; later uncommitted `package.json` and `package-lock.json` candidates |
 | Render web service | `wapps-production` | `wapps-stage6-test` |
 | Public origin | `https://wonderfulappscompany.com` | `https://wapps-stage6-test.onrender.com` |
-| Intended HelioHost Morty2 database | `wapps_production_v2` | `wapps_test_v2` |
+| Hosted HelioHost Morty2 database | `wapps_production_v2` | `wapps_test_v2` |
+| Local database in either folder | `wapps_test_v2` | `wapps_test_v2` |
+| Local startup | `node server.js` | `node server.js` |
 | Render instance | Free; paid upgrade planned January 1, 2027 | Free |
 
-On December 8 the owner completed repository restructuring: `C:/AppProjectwDB/WonderfulAppsProduction/.git` is independent, with one registered worktree and a clean checked-out `main`. At the initial checkpoint, local and GitHub `main` and `development` all resolved to `548951c3cfec412d7a5253589441c560c72d5f5e`; the four obsolete branches were deleted after recovery verification. The owner subsequently committed and synchronized the initial documentation reconciliation at `0dff1109bc4845bb3dc363dd666a7cc1728d224a`; Render production reported Live at 11:49 AM. Under the final Option D decision, the owner deleted `development` locally and remotely after ancestry checks. The final Git output showed only `main`, tracking `origin/main` at `0dff110`, with a clean working tree. This is a dated checkpoint, not a claim about later commits. The former local `WonderfulAppsRender` was retired reversibly. Its Drive counterpart is a protected, non-authoritative retired reference pending separate disposition. Render remains the selected web host; HelioHost remains the database host; Helio web-host migration is deferred. The original `wapps` service was deleted previously. See [the restructuring completion report](docs/WA_Git_Repository_Restructuring_Completion_2026-12-08.md) for dated verification and recovery limitations.
+On December 8 the owner completed repository restructuring: `C:/AppProjectwDB/WonderfulAppsProduction/.git` is independent, with one registered worktree and a clean checked-out `main`. At the initial checkpoint, local and GitHub `main` and `development` all resolved to `548951c3cfec412d7a5253589441c560c72d5f5e`; the four obsolete branches were deleted after recovery verification. The owner subsequently committed and synchronized the initial documentation reconciliation at `0dff1109bc4845bb3dc363dd666a7cc1728d224a`; Render production reported Live at 11:49 AM. Under the final Option D decision, the owner deleted `development` locally and remotely after ancestry checks. The final Git output showed only `main`, tracking `origin/main` at `0dff110`, with a clean working tree. This is a dated checkpoint, not a claim about later commits. The former local `WonderfulAppsRender` was retired reversibly. Its former Drive contents were subsequently replaced by the owner with the new active development snapshot on December 9. The earlier retired local recovery copies remain historical evidence; the new worktree is not that retired copy. Render remains the selected web host; HelioHost remains the database host; Helio web-host migration is deferred. The original `wapps` service was deleted previously. See [the restructuring completion report](docs/WA_Git_Repository_Restructuring_Completion_2026-12-08.md) for dated verification and recovery limitations.
 
-### Project-specific branch lifecycle (December 8 policy)
+On December 8 the owner reversed only the single-working-folder portion of the earlier arrangement: `main` and `reviseMore` were verified at `ebe68e7`, then `git switch main` and `git worktree add ../WonderfulAppsRender reviseMore` established two clean worktrees sharing the primary production `.git`. Both local servers subsequently started successfully in local mode with verified database identity and UTC, and displayed the home page. Render test reported Live at `ebe68e7`; the later dependency candidates have not been accepted or pushed. On December 9 the owner refreshed the development Drive folder; targeted inspection confirmed the updated package files, not exhaustive snapshot equality. See [current operating procedure](docs/WA_Two_Worktree_Operating_Procedure.md). The December 8 historical restructuring report remains unchanged.
+
+### Project-specific branch lifecycle (December 9 single-active-authority policy)
+
+The owner selected the single-active-authority rule on December 9. When a project branch is active, all routine downloads, installations, tests, commits and Drive synchronization target the development worktree only. When no project branch is active, they target the production worktree on `main` only. Do not duplicate routine documentation installations or commits across both branches.
 
 - `main` is the sole permanent branch. Under owner-approved Option D, no standby branch is maintained. Between projects the retained Render test service is unused, with its previous branch setting left unchanged even after that branch is deleted. Its last deployed instance may remain accessible; do not use it for testing until a valid project branch is assigned and environment isolation verified.
-- The owner creates an individually named temporary project branch from an approved `main` baseline only after authorization (next anticipated: `reviseMore`, created by the owner through VS Code; `oneTreeM` and `refactor` remain separately authorized future projects). Use that branch for Steps A–D; verify clean state, actual branch/commit, Drive snapshot identity and independent environment configuration before work. Ignored `.env`, `.env.test`, signing assets and local configuration do not necessarily change when switching branches. Never use production credentials for testing.
-- Owner installs approved files locally and synchronizes the designated branch snapshot to the sole active Drive folder; record its branch, commit and any uncommitted approved changes. If Drive and Git differ, resolve provenance before relying on them; use read-only GitHub inspection for other tracked baselines as needed.
+- The owner creates an individually named temporary project branch from an approved `main` baseline only after authorization (`reviseMore` is active; `oneTreeM` and `refactor` remain separately authorized future projects). Use that branch for Steps A–D; verify clean state, actual branch/commit, Drive snapshot identity and independent environment configuration before work. Ignored `.env`, `.env.test`, signing assets and local configuration do not necessarily change when switching branches. Never use production credentials for testing.
+- Owner installs approved files only in the active working folder and synchronizes only its matching Drive authority. Currently this is `WonderfulAppsRender` on `reviseMore`; `WonderfulAppsProduction` remains unchanged during routine development. Between projects the sole active target is `WonderfulAppsProduction` on `main`. After an approved integration, verify and synchronize the resulting main snapshot before returning authority to production; if the project is abandoned, verify the preserved main snapshot before returning authority to it. Record branch, commit and any uncommitted candidates, clearly distinguishing their approval status. Exclude secrets and generated dependencies. If Drive and Git differ, resolve provenance before relying on them; use read-only GitHub inspection for other tracked baselines as needed.
 - Owner authorizes hosted test deployment separately, including switching `wapps-stage6-test` to the project branch and confirming test-only configuration. Auto-Deploy can trigger on branch changes or pushes; do not push or change a service without applicable approval.
-- After accepted project testing and separately authorized integration/release into `main`, verify the resulting production baseline, confirm the test service is no longer needed for the completed project, and verify no other material dependency or unique unpreserved history remains. Owner deletes the completed project branch locally and on GitHub. Leave the test service unused with its existing branch setting until the next authorized project; do not repoint to `main`, recreate a standby branch, or redeploy merely to close a project. Keep production Auto-Deploy On Commit as established; no Render configuration change is required at closure. Preserve branch-exclusive history before deletion where necessary, including squash/abandoned work. Merged history ordinarily remains reachable without retaining a branch.
-- Maintain one independent local repository; routine project branch creation/deletion does not require reconstructing Git metadata or repeating the December 8 restructuring. Additional worktrees or concurrent project branches require separately agreed scope.
+- After accepted project testing and separately authorized integration/release into `main`, verify the resulting production baseline, confirm the test service is no longer needed for the completed project, and verify no other material dependency or unique unpreserved history remains. Owner first preserves unique tracked, untracked and ignored worktree material, verifies the development worktree is clean, then removes the linked worktree through Git before deleting the completed project branch locally and on GitHub. See the operating procedure for abandonment and reuse. Leave the test service unused with its existing branch setting until the next authorized project; do not repoint to `main`, recreate a standby branch, or redeploy merely to close a project. Keep production Auto-Deploy On Commit as established; no Render configuration change is required at closure. Preserve branch-exclusive history before deletion where necessary, including squash/abandoned work. Merged history ordinarily remains reachable without retaining a branch.
+- Maintain one independent Git repository in `WonderfulAppsProduction` with one linked development worktree in `WonderfulAppsRender` during active projects. Never manually copy or move `.git` metadata; additional concurrent worktrees require separate agreement. Preserve an independent protected recovery backup.
 
 The earlier production release commit `a882d40` identifies the TNNA 1.2 security upgrade and production release. The December 7 production dump `wapps_production_v2_Dump.sql` contains 74 distinct CREATE TABLE definitions (MariaDB 12.3.4, phpMyAdmin 5.2.3). The owner accepted the test refresh by successful import and expected 74-table count; exact row equality was not tested. No further routine refresh testing is required. The test copy contains production data: use approved isolation, session/token handling and email safeguards before live testing. Never use production credentials or database for routine test activity.
 
@@ -184,16 +191,17 @@ node --version
 npm --version
 git branch --show-current
 git status --short
-npm ci
+npm ci --ignore-scripts
 ```
 
-`npm ci` installs dependencies according to the lockfile. It does not configure a database or make an environment safe to run. Before starting any server, confirm that the local test configuration and `services/stage6Environment.js` permit **only** the intended test database and origin.
+`npm ci --ignore-scripts` installs dependencies according to the lockfile while suppressing lifecycle scripts; verify necessary native packages and build behavior before accepting. Review audit findings before authorizing upgrades; do not apply forced fixes as routine setup. It does not configure a database or make an environment safe to run. Before starting any server, confirm that the local test configuration and `services/stage6Environment.js` permit **only** the intended test database and origin.
 
 `package.json` defines:
 
 ```powershell
 npm run dev   # nodemon server.js
 npm start     # node server.js
+node server.js # preferred local command after test-only configuration verification
 ```
 
 Do not use these start commands casually during Stage 6 security testing. A correctly configured test-only environment and verified database identity are prerequisites. The package's default `npm test` command is a placeholder, **not** the Stage 6 acceptance suite. Consult the archived `docs/Stage6_Render_TestPlan.md` for controlled test selection, prerequisites, evidence requirements and safety restrictions. Never run a `--run-live`, database-mutating, installer, or concurrency script merely because it appears under `tests/`.
@@ -201,7 +209,7 @@ Do not use these start commands casually during Stage 6 security testing. A corr
 ## 8. Configuration, credentials and backups
 
 - Keep passwords, JWT secrets, API keys, credentials and signing material out of Git, shared screenshots and documentation.
-- Use environment variables appropriate to the selected environment. Do not copy a production `.env` into staging or vice versa.
+- Both local `.env` files use test-only configuration; `.env.test` remains available. Hosted production and staging maintain independent environment variables. Keep signing assets, `.env*` containing secrets, `.git`, `node_modules`, sensitive logs and SQL dumps out of routine Drive snapshots; protect backups separately. Do not copy production credentials into test environments.
 - Treat logs and SQL dumps as potentially sensitive; exclude them from public distribution and follow an approved retention/backup procedure.
 - Use fresh, verified backups and migration rehearsals before any production data change. A snapshot in the project directory is not an independent offsite backup.
 - Check the active branch and relevant Git state before authorized changes. Preserve unrelated changes and protect production and `main`.
@@ -210,7 +218,7 @@ Do not use these start commands casually during Stage 6 security testing. A corr
 
 The project root `README.md` is the **current general project entry point**. Keep ongoing plans and acceptance requirements in `docs/`. Historical evidence removed during the December 7, 2026 production cleanup is preserved in [My Drive/WonderfulAppProductionArchive](https://drive.google.com/drive/folders/18THF2fISMMkeIhHQPOvxuUcXEiuO4Zu1?usp=sharing), a separate read-only historical/recovery reference, not current source authority. Use the active project first; resolve historical paths within the archive when needed. Do not copy archived source, tests or configuration into the active project without owner approval.
 
-The owner confirmed the separate archive snapshot was created before removing historical material from the active production folder. The active local and Drive copies contain the cleaned project; archive records retain their historical context. Keep the archive protected because it includes source, logs and a database dump. Do not use archived instructions as current setup guidance. Preserve accepted evidence and unresolved findings.
+The owner confirmed the separate archive snapshot was created before removing historical material from the active production folder. The active production and development local/Drive pairs have separate purposes; archive records retain their historical context. Keep the archive protected because it includes source, logs and a database dump. Do not use archived instructions as current setup guidance. Preserve accepted evidence and unresolved findings.
 
 ## 10. Release verification and database transition record
 

@@ -1,0 +1,11 @@
+--- a/standard/WA_Detailed_Technical_Standards_DRAFT_v0.4.1_3A-3C_2026-11-12.md
++++ b/standard/WA_Detailed_Technical_Standards_DRAFT_v0.4.1_3A-3C_2026-11-12.md
+@@ -25,7 +25,7 @@
+ 
+ For approved future development: (1) explicit current owner decisions; (2) approved standards and approved exceptions; (3) approved application/endpoint contracts consistent with global safety requirements; (4) pre-existing `CLAUDE.md`/`TechSummary.md` requirements that do not conflict; (5) observed code and tests as evidence of implementation, not as substitutes for policy. If two approved sources conflict, **stop the affected work** and seek an explicit resolution. Do not use modification timestamp alone as a policy precedence rule.
+ 
+-The authoritative WA project source is in Google Drive `My Drive/WonderfulAppProduction` (sole active project authority; confirm the represented branch and baseline before use). GitHub may be inspected **read-only**. Local WA project files are **read-only** to ChatGPT and engineers. Exact source baseline, paths, branch/commit, file hashes where accessible, schema identity, and applicable staging deployment are prerequisites for proposing source changes. The pinned historical GitHub `b5e2b06` and the engineer's later inspected `a53f7ef` are evidence baselines, not claims of present deployment.
++The authoritative WA project source is in Google Drive `My Drive/WonderfulAppProduction` when `main` is the only active project branch, or `My Drive/WonderfulAppsRender` when a temporary development branch is active. There is exactly one active development authority at a time; confirm the branch, commit and uncommitted candidate changes before use. Routine deliverables target only the corresponding active worktree; main remains the preserved production baseline during development. Urgent production changes require separate owner approval. GitHub may be inspected **read-only**. Local WA project files are **read-only** to ChatGPT and engineers. Exact source baseline, paths, branch/commit, file hashes where accessible, schema identity, and applicable staging deployment are prerequisites for proposing source changes. The pinned historical GitHub `b5e2b06` and the engineer's later inspected `a53f7ef` are evidence baselines, not claims of present deployment.
+ 
+ ### 1.3 Daily discovery and instruction routing — proposed detail
+ 

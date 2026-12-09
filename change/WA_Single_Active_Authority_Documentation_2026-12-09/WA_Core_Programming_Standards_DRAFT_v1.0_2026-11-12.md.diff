@@ -1,0 +1,11 @@
+--- a/standard/WA_Core_Programming_Standards_DRAFT_v1.0_2026-11-12.md
++++ b/standard/WA_Core_Programming_Standards_DRAFT_v1.0_2026-11-12.md
+@@ -28,7 +28,7 @@
+ 
+ ### CS-02 — Use authoritative sources and obtain explicit approval
+ 
+-Start from current authoritative files in `My Drive/WonderfulAppProduction` (sole active project authority; confirm the represented branch and baseline before use); identify the original file ID/revision and any differing GitHub, local, staging, or schema baselines. Verify the permitted task scope, callers, affected files and applicable standards before proposing changes. Never assume a historical pinned commit is current. Prepare separate downloads only. No writing to Drive, GitHub, local WA, Render, or database systems under read-only review authorization. **Owner approval is required before installation**, including for supporting changes and exceptions.
++Start from the single active authoritative Drive location: `My Drive/WonderfulAppProduction` when `main` is the only active project branch, or `My Drive/WonderfulAppsRender` when a temporary development branch is active. There is exactly one active development authority at a time; confirm the branch, commit and uncommitted candidate changes before use. Route routine deliverables only to that worktree; preserve main during active development. Then identify the original file ID/revision and any differing GitHub, local, staging, or schema baselines. Verify the permitted task scope, callers, affected files and applicable standards before proposing changes. Never assume a historical pinned commit is current. Prepare separate downloads only. No writing to Drive, GitHub, local WA, Render, or database systems under read-only review authorization. **Owner approval is required before installation**, including for supporting changes and exceptions.
+ 
+ **Detailed references:** `WA-CORE-001`, `WA-REVIEW-001`; Annexes D, G. **Policy:** D13/D14.
+ 
