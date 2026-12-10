@@ -50,6 +50,7 @@ let currentLifeImages = [];
 let contextImageID = null;
 let contextImageUrl = '';
 let contextImageAlt = 'Picture';
+let contextImageElement = null;
 let currentParents = [];
 let currentSiblings = [];
 let currentChildren = [];
@@ -292,12 +293,12 @@ async function loadRelationships() {
     wirePersonLinks();
 }
 
-function showImageContextMenu(event, imageID, isProfile) {
-    event.preventDefault();
+function showImageContextMenu(image, x, y, imageID, isProfile, keyboard = false) {
 
     contextImageID = isProfile ? null : Number(imageID);
-    contextImageUrl = safeImageUrl(event.currentTarget && event.currentTarget.src);
-    contextImageAlt = (event.currentTarget && event.currentTarget.alt) || 'Picture';
+    contextImageUrl = safeImageUrl(image.src);
+    contextImageAlt = image.alt || 'Picture';
+    contextImageElement = image;
 
     const menu = $('imageContextMenu');
     const makeProfileButton = $('makeProfileMenuBtn');
@@ -310,9 +311,12 @@ function showImageContextMenu(event, imageID, isProfile) {
         makeProfileButton.disabled = false;
     }
 
-    menu.style.left = `${Math.min(event.clientX, window.innerWidth - 210)}px`;
-    menu.style.top = `${Math.min(event.clientY, window.innerHeight - 70)}px`;
     menu.classList.add('show');
+    const width = menu.offsetWidth;
+    const height = menu.offsetHeight;
+    menu.style.left = `${Math.max(0, Math.min(x, window.innerWidth - width))}px`;
+    menu.style.top = `${Math.max(0, Math.min(y, window.innerHeight - height))}px`;
+    if (keyboard) $('zoomPictureMenuBtn').focus({ preventScroll: true });
 }
 
 function hideImageContextMenu() {
@@ -338,25 +342,61 @@ async function loadImages() {
     currentProfile = null;
     currentLifeImages = [];
 
-    let response = await fetch(
-        `${BASE_URL}/familytree/persons/${personID}/profile-image` +
-        `?familyTreeCode=${encodeURIComponent(familyTreeCode)}`,
-        {
-            headers: authHeaders(false)
-        }
-    );
-
     const profileImage = $('profileImage');
+    const host = $('lifeStrip');
+    const profileCaption = $('profileCaption');
+    const profileDetails = $('profileDetails');
+    hideImageContextMenu();
+    closePictureZoom();
+    contextImageID = null;
+    contextImageUrl = '';
+    contextImageElement = null;
+    window.FTPictures.unbindOptions(profileImage);
+    for (const card of host.children) {
+        const image = card.querySelector('img');
+        if (image) window.FTPictures.unbindOptions(image);
+    }
+    window.FTPictures.renderMetadata(null, profileCaption, profileDetails);
+    let images;
 
-    if (response.ok) {
+    try {
+        const response = await fetch(
+            `${BASE_URL}/familytree/persons/${personID}/pictures` +
+            `?familyTreeCode=${encodeURIComponent(familyTreeCode)}`,
+            {
+                headers: authHeaders(false)
+            }
+        );
         const data = await response.json();
 
-        currentProfile = data;
+        if (!response.ok) {
+            throw new Error(data.message || 'Unable to load pictures.');
+        }
+        if (!Array.isArray(data.images)) {
+            throw new Error('Invalid picture response.');
+        }
+        images = data.images;
+    } catch (error) {
+        // Do not retain previously displayed pictures after a failed authorized read.
+        profileImage.src = 'images/person-placeholder.svg';
+        profileImage.classList.add('placeholder-photo');
+        profileImage.removeAttribute('data-image-id');
+        profileImage.oncontextmenu = null;
+        host.innerHTML = '';
+        throw error;
+    }
+
+    currentProfile = images.find(image => image.ImageType === 'Profile') || null;
+    currentLifeImages = images.filter(image => image.ImageType === 'Life');
+    window.FTPictures.renderMetadata(currentProfile, profileCaption, profileDetails);
+
+    if (currentProfile) {
+        const image = currentProfile;
         profileImage.classList.remove('placeholder-photo');
-        profileImage.src = safeImageUrl(data.url);
-        profileImage.dataset.imageId = data.ImageID;
-        profileImage.oncontextmenu = event =>
-            showImageContextMenu(event, data.ImageID, true);
+        profileImage.src = safeImageUrl(image.url);
+        profileImage.dataset.imageId = image.ImageID;
+        window.FTPictures.bindOptions(profileImage, (element, x, y, keyboard) =>
+            showImageContextMenu(element, x, y, image.ImageID, true, keyboard));
     } else {
         profileImage.src = 'images/person-placeholder.svg';
         profileImage.classList.add('placeholder-photo');
@@ -364,23 +404,6 @@ async function loadImages() {
         profileImage.oncontextmenu = null;
     }
 
-    response = await fetch(
-        `${BASE_URL}/familytree/persons/${personID}/life-images` +
-        `?familyTreeCode=${encodeURIComponent(familyTreeCode)}`,
-        {
-            headers: authHeaders(false)
-        }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(data.message || 'Unable to load other pictures.');
-    }
-
-    currentLifeImages = data.images || [];
-
-    const host = $('lifeStrip');
     host.innerHTML = '';
 
     for (let slot = 1; slot <= 4; slot++) {
@@ -395,28 +418,14 @@ async function loadImages() {
             const img = document.createElement('img');
             img.src = safeImageUrl(image.url);
             img.alt = image.Caption || `Picture ${slot + 1}`;
-            img.title = 'Right-click for picture options';
             img.dataset.imageId = image.ImageID;
-            img.oncontextmenu = event =>
-                showImageContextMenu(event, image.ImageID, false);
+            window.FTPictures.bindOptions(img, (element, x, y, keyboard) =>
+                showImageContextMenu(element, x, y, image.ImageID, false, keyboard));
 
             const caption = document.createElement('div');
-            caption.textContent = image.Caption || '';
-
             const details = document.createElement('div');
             details.className = 'small';
-
-            const detailsText = [];
-
-            if (image.ApproxAge != null) {
-                detailsText.push(`Approx. age ${image.ApproxAge}`);
-            }
-
-            if (image.ImageDate) {
-                detailsText.push(dateUS(image.ImageDate));
-            }
-
-            details.textContent = detailsText.join(' — ');
+            window.FTPictures.renderMetadata(image, caption, details);
 
             const label = document.createElement('div');
             label.className = 'picture-label';
@@ -515,16 +524,12 @@ async function saveEdit() {
 }
 
 function clearPictureForm() {
-    $('newPictureFile').value = '';
-    $('newPictureAge').value = '';
-    $('newPictureDate').value = '';
-    $('newPictureCaption').value = '';
+    window.FTPictures.clearEntry();
     $('addPictureStatus').textContent = '';
 }
 
 async function saveNewPicture() {
     const file = $('newPictureFile').files[0];
-
     if (!file) {
         $('addPictureStatus').textContent = 'Select a picture first.';
         return;
@@ -533,39 +538,21 @@ async function saveNewPicture() {
     $('addPictureStatus').textContent = 'Please wait — preparing and uploading picture...';
     $('savePictureBtn').disabled = true;
     $('cancelPictureBtn').disabled = true;
-
-    const formData = new FormData();
-    formData.append('picture', file);
-    formData.append('familyTreeCode', familyTreeCode);
-    formData.append('approxAge', $('newPictureAge').value);
-    formData.append('imageDate', $('newPictureDate').value);
-    formData.append('caption', $('newPictureCaption').value);
-
-    const response = await fetch(
-        `${BASE_URL}/familytree/persons/${personID}/pictures?familyTreeCode=${encodeURIComponent(familyTreeCode)}`,
-        {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${token()}`
-            },
-            body: formData
-        }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
+    try {
+        await window.FTPictures.upload({
+            baseURL: BASE_URL,
+            personID,
+            familyTreeCode,
+            token,
+            file
+        });
+        $('addPictureModal').classList.remove('show');
+        $('pictureStatus').textContent = 'Picture Was Saved';
+        await loadImages();
+    } finally {
         $('savePictureBtn').disabled = false;
         $('cancelPictureBtn').disabled = false;
-        throw new Error(data.message || 'Unable to save picture.');
     }
-
-    $('addPictureModal').classList.remove('show');
-    $('pictureStatus').textContent = 'Picture Was Saved';
-    $('savePictureBtn').disabled = false;
-    $('cancelPictureBtn').disabled = false;
-
-    await loadImages();
 }
 
 function deletePictureCard(image, label) {
@@ -1671,7 +1658,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 setPageStatus(error.message);
             });
 
+    window.FTPictures.mountEntry($('pictureEntryFields'));
     $('addPictureBtn').onclick = () => {
+        if (Number(Boolean(currentProfile)) + currentLifeImages.length >= 5) {
+            window.alert('A person may have no more than five pictures.');
+            return;
+        }
         clearPictureForm();
         $('addPictureModal').classList.add('show');
     };
@@ -1751,8 +1743,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && $('pictureZoomModal').classList.contains('show')) {
+        if (event.key !== 'Escape') return;
+        if ($('pictureZoomModal').classList.contains('show')) {
             closePictureZoom();
+            contextImageElement?.focus({ preventScroll: true });
+        } else if ($('imageContextMenu').classList.contains('show')) {
+            hideImageContextMenu();
+            contextImageElement?.focus({ preventScroll: true });
         }
     });
 

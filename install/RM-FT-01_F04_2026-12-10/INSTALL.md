@@ -1,0 +1,7 @@
+# F04 installation and rollback
+
+Branch reviseMore; replace only `httpdocs/js/FTPerson.js` in WonderfulAppsRender. Stop local server. Verify existing file SHA-256 equals `0d83fef0a64b021abcccb3515b3ba76ebf9261ecf7201786338a5c4023f58a2d` using `Get-FileHash httpdocs/js/FTPerson.js -Algorithm SHA256`. If mismatch stop and reconcile. Keep pre-install backup outside httpdocs. Extract ZIP, manually copy operational file and change/install evidence to matching WA-relative destinations; synchronize approved files to Google Drive. Verify installed hash `311c30c6da5f243879f19a6c23ead9fc9f23a0c50d9f4ca2ae96b5417eaf8e1a`.
+
+Run `node --check httpdocs/js/FTPerson.js` and `node --test change/RM-FT-01_F04_2026-12-10/add-picture.test.cjs change/RM-FT-01_F04_2026-12-10/delete-modal.test.cjs`. Restart local server in verified test environment; hard refresh. Person 235 currently has four pictures: Add Picture should open, then add one safe test image in previously vacated slot (verify R2 key absent first). At five pictures click Add Picture: message immediately displayed, no modal. Verify existing pictures unchanged. Delete only newly created test picture if needed for further testing; verify Add Picture opens again. Retain Persons 235 and 237 until approved cleanup. No commits/deployments.
+
+Rollback: stop server, restore exact F05 source from owner backup or F05 ZIP, verify original SHA-256, restart and refresh. No DB/R2 rollback required for source-only replacement.

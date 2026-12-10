@@ -5637,582 +5637,275 @@ router.delete('/persons/:id/events/:eventID', auth, async (req,res)=>{
 });
 
 /* ============================================================================
-   PROFILE IMAGE
-   Existing FamilyTree convention:
-       httpdocs/images/<PersonID>.<ext>
+   PERSON PICTURE MANAGEMENT
 
-   Example:
-       PersonID 24 -> httpdocs/images/24.JPG
+   GET    /persons/:id/pictures                     All pictures (optional imageType)
+   POST   /persons/:id/pictures                     Add or replace a profile picture
+   DELETE /persons/:id/pictures                     Delete selected pictures
+   POST   /persons/:id/pictures/:imageID/make-profile  Promote an existing picture
 
-   FTImageT.StorageKey stores only:
-       24.jpg
+   POST pictureMode: add (default), profile, or life.
+   Maximum one Profile and four Life pictures. Existing storage keys and
+   image processing are unchanged. No legacy Person picture endpoints.
    ============================================================================ */
 
-router.get('/persons/:id/profile-image', auth, async (req, res) => {
+// All Person picture operations enforce the same Tree and Person membership.
+// The outer ftPrivacy.protection middleware remains mandatory as well.
+async function requirePersonPictureTree(c, code, userID, personID) {
+    const tree = await requireTree(c, code, userID);
+    const [member] = await c.query(
+        `SELECT 1
+           FROM FTFamilyTreePersonT
+          WHERE FamilyTreeID=? AND PersonID=?
+          LIMIT 1`,
+        [tree.FamilyTreeID, personID]
+    );
+    if (!member.length) {
+        const err = new Error('Person is not in this Family Tree.');
+        err.status = 404; markExpectedClientError(err);
+        throw err;
+    }
+    return tree;
+}
+
+// All picture mutations use a scalar body Tree code. Multipart requests must
+// also carry the same code in the URL because privacy checks precede Multer.
+function personPictureWriteCode(req, requireQuery = false) {
+    const code = req.body?.familyTreeCode;
+    const queryCode = req.query?.familyTreeCode;
+    if (typeof code !== 'string' || !code.trim()) {
+        const err = new Error('FamilyTreeCode is required.');
+        err.status = 400; markExpectedClientError(err);
+        throw err;
+    }
+    if (
+        (requireQuery || queryCode !== undefined) &&
+        (typeof queryCode !== 'string' ||
+         queryCode.trim().toUpperCase() !== code.trim().toUpperCase())
+    ) {
+        const err = new Error('FamilyTreeCode must match in the URL and request body.');
+        err.status = 400; markExpectedClientError(err);
+        throw err;
+    }
+    return code;
+}
+
+router.get('/persons/:id/pictures', auth, async (req, res) => {
     const id = Number(req.params.id);
-    const code = String(req.query.familyTreeCode || '');
+    const code = req.query.familyTreeCode;
+    const requestedType = req.query.imageType;
+    let imageType = null;
+
+    if (requestedType !== undefined) {
+        if (typeof requestedType !== 'string' || !/^(profile|life)$/i.test(requestedType)) {
+            return res.status(400).json({ message: 'Invalid picture type.' });
+        }
+        imageType = requestedType.toLowerCase() === 'profile' ? 'Profile' : 'Life';
+    }
+    if (typeof code !== 'string' || !code.trim()) {
+        return res.status(400).json({ message: 'FamilyTreeCode is required.' });
+    }
 
     try {
         const c = await pool.getConnection();
-
         try {
-            await requireTree(c, code, req.user.userId);
-
+            await requirePersonPictureTree(c, code, req.user.userId, id);
             const [rows] = await c.query(
-                `SELECT
-                    ImageID,
-                    StorageKey,
-                    Caption
-                 FROM FTImageT
-                 WHERE PersonID=?
-                   AND ImageType='Profile'
-                 ORDER BY ImageID
-                 LIMIT 1`,
-                [id]
+                `SELECT ImageID, PersonID, ImageType, ApproxAge, ImageDate,
+                        StorageKey, Caption, SortOrder
+                   FROM FTImageT
+                  WHERE PersonID=? AND ImageType IN ('Profile', 'Life')
+                    AND (? IS NULL OR ImageType=?)
+                  ORDER BY SortOrder, ImageID`,
+                [id, imageType, imageType]
             );
 
-            if (!rows.length) {
-                return res.status(404).json({
-                    message: 'No profile image.'
-                });
+            // The browser needs the picture's identity, display metadata and signed URL,
+            // not its internal storage key or original filename.
+            const images = await Promise.all(rows.map(async row => ({
+                ImageID: row.ImageID,
+                PersonID: row.PersonID,
+                ImageType: row.ImageType,
+                ApproxAge: row.ApproxAge,
+                ImageDate: row.ImageDate,
+                Caption: row.Caption,
+                SortOrder: row.SortOrder,
+                url: await publicImageUrl(row.StorageKey)
+            })));
+            return res.json({ images });
+        } finally {
+            c.release();
+        }
+    } catch (err) {
+        return res.status(err.status || 500).json({ message: safeFamilyTreeErrorMessage(err) });
+    }
+});
+
+// Optional metadata is common to Profile and Life pictures. Missing fields
+// preserve existing metadata on replacement; explicit blank fields clear it.
+function personPictureMetadata(body) {
+    const metadata = {};
+    const invalid = message => {
+        const err = new Error(message);
+        err.status = 400; markExpectedClientError(err);
+        throw err;
+    };
+    if (Object.hasOwn(body, 'approxAge')) {
+        const value = body.approxAge;
+        if (value === '' || value === null) metadata.ApproxAge = null;
+        else {
+            if (typeof value !== 'string' || !/^\d{1,3}$/.test(value) || Number(value) > 130) {
+                invalid('Approximate Age must be a whole number from 0 to 130.');
+            }
+            metadata.ApproxAge = Number(value);
+        }
+    }
+    if (Object.hasOwn(body, 'imageDate')) {
+        const value = body.imageDate;
+        if (value === '' || value === null) metadata.ImageDate = null;
+        else {
+            if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+                value.slice(0, 4) < '1000') invalid('Enter a valid Picture Date.');
+            const date = new Date(`${value}T00:00:00Z`);
+            if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+                invalid('Enter a valid Picture Date.');
+            }
+            metadata.ImageDate = value;
+        }
+    }
+    if (Object.hasOwn(body, 'caption')) {
+        const value = body.caption;
+        if (value === '' || value === null) metadata.Caption = null;
+        else {
+            if (typeof value !== 'string' || value.length > 500) invalid('Caption must be 500 characters or fewer.');
+            metadata.Caption = value;
+        }
+    }
+    return metadata;
+}
+
+async function savePersonPicture(req, res) {
+    const id = Number(req.params.id);
+    const userID = req.user.userId;
+    const body = req.body || {};
+    const mode = body.pictureMode ?? 'add';
+    const profileOnly = mode === 'profile';
+    const lifeOnly = mode === 'life';
+
+    if (mode !== 'add' && !profileOnly && !lifeOnly) {
+        return res.status(400).json({ message: 'Invalid picture upload mode.' });
+    }
+
+    try {
+        const code = personPictureWriteCode(req, true);
+        if (!req.file) {
+            return res.status(400).json({
+                message: profileOnly ? 'Profile image is required.' :
+                    (lifeOnly ? 'Life image is required.' : 'Picture is required.')
+            });
+        }
+        const metadata = personPictureMetadata(body);
+        const result = await withTx(async c => {
+            const tree = await requirePersonPictureTree(c, code, userID, id);
+
+            const [images] = await c.query(
+                `SELECT ImageID,ImageType,SortOrder,StorageKey,ApproxAge,ImageDate,Caption
+                   FROM FTImageT
+                  WHERE PersonID=?
+                  ORDER BY ImageID`,
+                [id]
+            );
+            const profile = images.find(image => image.ImageType === 'Profile');
+            const replacing = profileOnly && Boolean(profile);
+
+            if (!replacing && images.length >= 5) {
+                const err = new Error('A person may have no more than five pictures.');
+                err.status = 400; markExpectedClientError(err);
+                throw err;
             }
 
-            res.json({
-                ...rows[0],
-                url: await publicImageUrl(rows[0].StorageKey)
-            });
-        } finally {
-            c.release();
-        }
-    } catch (e) {
-        res.status(e.status || 500).json({
-            message: safeFamilyTreeErrorMessage(e)
-        });
-    }
-});
+            let imageType;
+            let sortOrder;
+            let storageKey;
 
-router.post(
-    '/persons/:id/profile-image',
-    auth,
-    upload.single('profileImage'),
-    async (req, res) => {
-        const id = Number(req.params.id);
-        const userID = req.user.userId;
-        const code = String(req.body.familyTreeCode || '');
-
-        if (!req.file) {
-            return res.status(400).json({
-                message: 'Profile image is required.'
-            });
-        }
-
-        try {
-            const result = await withTx(async c => {
-                const tree = await requireTree(c, code, userID);
-
-                const [member] = await c.query(
-                    `SELECT 1
-                     FROM FTFamilyTreePersonT
-                     WHERE FamilyTreeID=?
-                       AND PersonID=?
-                     LIMIT 1`,
-                    [tree.FamilyTreeID, id]
-                );
-
-                if (!member.length) {
-                    const e = new Error(
-                        'Person is not in this Family Tree.'
-                    );
-                    e.status = 404; markExpectedClientError(e);
-                    throw e;
-                }
-
-                const storageKey = profileFileName(id);
-
-                /*
-                 * All FamilyTree pictures are optimized to JPEG before R2 storage.
-                 * FTImageT.StorageKey continues to store only the filename.
-                 */
-                const [old] = await c.query(
-                    `SELECT
-                        ImageID,
-                        StorageKey
-                     FROM FTImageT
-                     WHERE PersonID=?
-                       AND ImageType='Profile'
-                     ORDER BY ImageID
-                     LIMIT 1`,
-                    [id]
-                );
-
-                const existingStoredFile = await imageExists(storageKey);
-                const replaceApproved = String(req.body.replaceProfile || '') === '1';
-
-                if ((old.length || existingStoredFile) && !replaceApproved) {
-                    const err = new Error(
-                        'A profile picture already exists for this PersonID. Confirm replacement.'
-                    );
-                    err.status = 409; markExpectedClientError(err);
-                    err.requiresConfirmation = true;
-                    throw err;
-                }
-
-                const optimizedBuffer =
-                    await optimizeFamilyTreeImage(req.file.buffer);
-
-                await putImage(storageKey, optimizedBuffer);
-
-                let imageID;
-
-                if (old.length) {
-                    imageID = old[0].ImageID;
-
-                    await c.query(
-                        `UPDATE FTImageT
-                         SET StorageKey=?,
-                             OriginalFileName=?,
-                             UpdatedByUserID=?,
-                             UpdatedAt=NOW()
-                         WHERE ImageID=?`,
-                        [
-                            storageKey,
-                            req.file.originalname,
-                            userID,
-                            imageID
-                        ]
-                    );
-
-                    if (
-                        old[0].StorageKey &&
-                        old[0].StorageKey.toLowerCase() !==
-                            storageKey.toLowerCase()
-                    ) {
-                        await safelyDeleteImage(old[0].StorageKey);
-                    }
-                } else {
-                    const [im] = await c.query(
-                        `INSERT INTO FTImageT
-                         (
-                            PersonID,
-                            ImageType,
-                            ApproxAge,
-                            ImageDate,
-                            StorageKey,
-                            OriginalFileName,
-                            Caption,
-                            SortOrder,
-                            CreatedByUserID,
-                            CreatedAt,
-                            UpdatedByUserID,
-                            UpdatedAt
-                         )
-                         VALUES (
-                            ?,
-                            'Profile',
-                            NULL,
-                            NULL,
-                            ?,
-                            ?,
-                            NULL,
-                            0,
-                            ?,
-                            NOW(),
-                            NULL,
-                            NULL
-                         )`,
-                        [
-                            id,
-                            storageKey,
-                            req.file.originalname,
-                            userID
-                        ]
-                    );
-
-                    imageID = im.insertId;
-                }
-
-                await logActivity(
-                    c,
-                    tree.FamilyTreeID,
-                    userID,
-                    'ADD_IMAGE',
-                    'FTImageT',
-                    imageID,
-                    id,
-                    'Saved profile image'
-                );
-
-                return {
-                    ImageID: imageID,
-                    StorageKey: storageKey,
-                    url: await publicImageUrl(storageKey)
-                };
-            });
-
-            res.status(201).json(result);
-        } catch (e) {
-            res.status(e.status || 500).json({
-                message: safeFamilyTreeErrorMessage(e)
-            });
-        }
-    }
-);
-
-
-/* ============================================================================
-   LIFE-STAGE IMAGES
-   New convention:
-       <PersonID>_1.<ext>
-       <PersonID>_2.<ext>
-       <PersonID>_3.<ext>
-       <PersonID>_4.<ext>
-
-   Example for PersonID 24:
-       24_1.jpg
-       24_2.jpg
-       24_3.jpg
-       24_4.jpg
-
-   Maximum:
-       1 Profile image
-       4 Life images
-   ============================================================================ */
-
-router.get('/persons/:id/life-images', auth, async (req, res) => {
-    const id = Number(req.params.id);
-    const code = String(req.query.familyTreeCode || '');
-
-    try {
-        const c = await pool.getConnection();
-
-        try {
-            await requireTree(c, code, req.user.userId);
-
-            const [rows] = await c.query(
-                `SELECT
-                    ImageID,
-                    PersonID,
-                    ImageType,
-                    ApproxAge,
-                    ImageDate,
-                    StorageKey,
-                    OriginalFileName,
-                    Caption,
-                    SortOrder
-                 FROM FTImageT
-                 WHERE PersonID=?
-                   AND ImageType='Life'
-                 ORDER BY SortOrder, ImageID`,
-                [id]
-            );
-
-            res.json({
-                images: await Promise.all(rows.map(async row => ({
-                    ...row,
-                    url: await publicImageUrl(row.StorageKey)
-                })))
-            });
-        } finally {
-            c.release();
-        }
-    } catch (e) {
-        res.status(e.status || 500).json({
-            message: safeFamilyTreeErrorMessage(e)
-        });
-    }
-});
-
-router.post(
-    '/persons/:id/life-images',
-    auth,
-    upload.single('lifeImage'),
-    async (req, res) => {
-        const id = Number(req.params.id);
-        const userID = req.user.userId;
-        const code = String(req.body.familyTreeCode || '');
-
-        if (!req.file) {
-            return res.status(400).json({
-                message: 'Life image is required.'
-            });
-        }
-
-        try {
-            const result = await withTx(async c => {
-                const tree = await requireTree(c, code, userID);
-
-                const [member] = await c.query(
-                    `SELECT 1
-                     FROM FTFamilyTreePersonT
-                     WHERE FamilyTreeID=?
-                       AND PersonID=?
-                     LIMIT 1`,
-                    [tree.FamilyTreeID, id]
-                );
-
-                if (!member.length) {
-                    const e = new Error(
-                        'Person is not in this Family Tree.'
-                    );
-                    e.status = 404; markExpectedClientError(e);
-                    throw e;
-                }
-
-                const [existing] = await c.query(
-                    `SELECT
-                        ImageID,
-                        SortOrder
-                     FROM FTImageT
-                     WHERE PersonID=?
-                       AND ImageType='Life'
-                     ORDER BY SortOrder, ImageID`,
-                    [id]
-                );
-
-                if (existing.length >= 4) {
-                    const e = new Error(
-                        'A person may have no more than four life-stage images.'
-                    );
-                    e.status = 400; markExpectedClientError(e);
-                    throw e;
-                }
-
-                const usedNumbers = new Set(
-                    existing
-                        .map(row => Number(row.SortOrder))
-                        .filter(n => n >= 1 && n <= 4)
-                );
-
-                let lifeNumber = 1;
-
-                while (
-                    lifeNumber <= 4 &&
-                    usedNumbers.has(lifeNumber)
-                ) {
-                    lifeNumber++;
-                }
-
-                if (lifeNumber > 4) {
-                    const e = new Error(
-                        'No available life-image position remains.'
-                    );
-                    e.status = 400; markExpectedClientError(e);
-                    throw e;
-                }
-
-                const storageKey =
-                    lifeFileName(id, lifeNumber);
-
-                const optimizedBuffer =
-                    await optimizeFamilyTreeImage(req.file.buffer);
-
-                await putImage(storageKey, optimizedBuffer);
-
-                const approxAge =
-                    req.body.approxAge === '' ||
-                    req.body.approxAge == null
-                        ? null
-                        : Number(req.body.approxAge);
-
-                const imageDate =
-                    req.body.imageDate || null;
-
-                const caption =
-                    req.body.caption || null;
-
-                const [im] = await c.query(
-                    `INSERT INTO FTImageT
-                     (
-                        PersonID,
-                        ImageType,
-                        ApproxAge,
-                        ImageDate,
-                        StorageKey,
-                        OriginalFileName,
-                        Caption,
-                        SortOrder,
-                        CreatedByUserID,
-                        CreatedAt,
-                        UpdatedByUserID,
-                        UpdatedAt
-                     )
-                     VALUES (
-                        ?,
-                        'Life',
-                        ?,
-                        ?,
-                        ?,
-                        ?,
-                        ?,
-                        ?,
-                        ?,
-                        NOW(),
-                        NULL,
-                        NULL
-                     )`,
-                    [
-                        id,
-                        Number.isFinite(approxAge)
-                            ? approxAge
-                            : null,
-                        imageDate,
-                        storageKey,
-                        req.file.originalname,
-                        caption,
-                        lifeNumber,
-                        userID
-                    ]
-                );
-
-                await logActivity(
-                    c,
-                    tree.FamilyTreeID,
-                    userID,
-                    'ADD_IMAGE',
-                    'FTImageT',
-                    im.insertId,
-                    id,
-                    `Saved life-stage image ${lifeNumber}`
-                );
-
-                return {
-                    ImageID: im.insertId,
-                    StorageKey: storageKey,
-                    SortOrder: lifeNumber,
-                    url: await publicImageUrl(storageKey)
-                };
-            });
-
-            res.status(201).json(result);
-        } catch (e) {
-            res.status(e.status || 500).json({
-                message: safeFamilyTreeErrorMessage(e)
-            });
-        }
-    }
-);
-
-
-
-/* ============================================================================
-   GENERAL PICTURE MANAGEMENT FOR FTPerson.html
-
-   POST /persons/:id/pictures
-     - If no Profile exists, the first picture becomes Profile.
-     - Otherwise it becomes the next Life picture.
-     - Maximum total: 5 pictures.
-
-   POST /persons/:id/pictures/:imageID/make-profile
-     - A Life picture becomes the Profile picture.
-     - The former Profile picture is retained as a Life picture in the
-       selected picture's prior slot.
-   ============================================================================ */
-
-router.post(
-    '/persons/:id/pictures',
-    auth,
-    upload.single('picture'),
-    async (req, res) => {
-        const id = Number(req.params.id);
-        const userID = req.user.userId;
-        const code = String(req.body.familyTreeCode || '');
-
-        if (!req.file) {
-            return res.status(400).json({
-                message: 'Picture is required.'
-            });
-        }
-
-        try {
-            const result = await withTx(async c => {
-                const tree = await requireTree(c, code, userID);
-
-                const [member] = await c.query(
-                    `SELECT 1
-                       FROM FTFamilyTreePersonT
-                      WHERE FamilyTreeID=? AND PersonID=?
-                      LIMIT 1`,
-                    [tree.FamilyTreeID, id]
-                );
-
-                if (!member.length) {
-                    const err = new Error(
-                        'Person is not in this Family Tree.'
-                    );
-                    err.status = 404; markExpectedClientError(err);
-                    throw err;
-                }
-
-                const [images] = await c.query(
-                    `SELECT ImageID,ImageType,SortOrder
-                       FROM FTImageT
-                      WHERE PersonID=?
-                      ORDER BY ImageID`,
-                    [id]
-                );
-
-                if (images.length >= 5) {
-                    const err = new Error(
-                        'A person may have no more than five pictures.'
-                    );
+            if (profileOnly || (!lifeOnly && !profile)) {
+                imageType = 'Profile';
+                sortOrder = 0;
+                storageKey = profileFileName(id);
+            } else {
+                imageType = 'Life';
+                if (images.filter(image => image.ImageType === 'Life').length >= 4) {
+                    const err = new Error('A person may have no more than four life-stage images.');
                     err.status = 400; markExpectedClientError(err);
                     throw err;
                 }
-
-                const profile = images.find(
-                    image => image.ImageType === 'Profile'
+                const used = new Set(
+                    images
+                        .filter(image => image.ImageType === 'Life')
+                        .map(image => Number(image.SortOrder))
+                        .filter(number => number >= 1 && number <= 4)
                 );
-
-                let imageType;
-                let sortOrder;
-                let storageKey;
-
-                if (!profile) {
-                    imageType = 'Profile';
-                    sortOrder = 0;
-                    storageKey = profileFileName(id);
-                } else {
-                    imageType = 'Life';
-
-                    const used = new Set(
-                        images
-                            .filter(image => image.ImageType === 'Life')
-                            .map(image => Number(image.SortOrder))
-                            .filter(number => number >= 1 && number <= 4)
-                    );
-
-                    sortOrder = 1;
-
-                    while (
-                        sortOrder <= 4 &&
-                        used.has(sortOrder)
-                    ) {
-                        sortOrder++;
-                    }
-
-                    if (sortOrder > 4) {
-                        const err = new Error(
-                            'No available picture position remains.'
-                        );
-                        err.status = 400; markExpectedClientError(err);
-                        throw err;
-                    }
-
-                    storageKey =
-                        lifeFileName(id, sortOrder);
+                sortOrder = 1;
+                while (sortOrder <= 4 && used.has(sortOrder)) {
+                    sortOrder++;
                 }
+                if (sortOrder > 4) {
+                    const err = new Error('No available picture position remains.');
+                    err.status = 400; markExpectedClientError(err);
+                    throw err;
+                }
+                storageKey = lifeFileName(id, sortOrder);
+            }
 
-                const optimizedBuffer =
-                    await optimizeFamilyTreeImage(req.file.buffer);
+            const existingStoredFile = await imageExists(storageKey);
+            const replaceApproved = profileOnly && String(body.replaceProfile || '') === '1';
 
-                await putImage(storageKey, optimizedBuffer);
+            // An occupied key not belonging to the actual profile row is not
+            // a confirmed replacement. Never offer to overwrite that object.
+            if (existingStoredFile && !(replacing && profile.StorageKey === storageKey)) {
+                const err = new Error('A picture file already exists for this PersonID. No picture was overwritten.');
+                err.status = 409; markExpectedClientError(err);
+                throw err;
+            }
+            if (replacing && !replaceApproved) {
+                const err = new Error('A profile picture already exists for this PersonID. Confirm replacement.');
+                err.status = 409; markExpectedClientError(err);
+                err.requiresConfirmation = true;
+                throw err;
+            }
 
-                const approxAge =
-                    req.body.approxAge === '' ||
-                    req.body.approxAge == null
-                        ? null
-                        : Number(req.body.approxAge);
+            const pictureMetadata = {};
+            for (const field of ['ApproxAge', 'ImageDate', 'Caption']) {
+                pictureMetadata[field] = Object.hasOwn(metadata, field)
+                    ? metadata[field]
+                    : (replacing ? profile[field] ?? null : null);
+            }
 
+            const optimizedBuffer = await optimizeFamilyTreeImage(req.file.buffer);
+            await putImage(storageKey, optimizedBuffer);
+
+            let imageID;
+            if (replacing) {
+                imageID = profile.ImageID;
+                // Update the same profile record with the new picture's metadata.
+                await c.query(
+                    `UPDATE FTImageT
+                     SET StorageKey=?,
+                         OriginalFileName=?,
+                         ApproxAge=?, ImageDate=?, Caption=?,
+                         UpdatedByUserID=?,
+                         UpdatedAt=NOW()
+                     WHERE ImageID=?`,
+                    [storageKey, req.file.originalname, pictureMetadata.ApproxAge,
+                        pictureMetadata.ImageDate, pictureMetadata.Caption, userID, imageID]
+                );
+                if (
+                    profile.StorageKey &&
+                    profile.StorageKey.toLowerCase() !== storageKey.toLowerCase()
+                ) {
+                    await safelyDeleteImage(profile.StorageKey);
+                }
+            } else {
                 const [imageResult] = await c.query(
                     `INSERT INTO FTImageT
                      (
@@ -6234,47 +5927,57 @@ router.post(
                     [
                         id,
                         imageType,
-                        Number.isFinite(approxAge)
-                            ? approxAge
-                            : null,
-                        req.body.imageDate || null,
+                        pictureMetadata.ApproxAge,
+                        pictureMetadata.ImageDate,
                         storageKey,
                         req.file.originalname,
-                        req.body.caption || null,
+                        pictureMetadata.Caption,
                         sortOrder,
                         userID
                     ]
                 );
+                imageID = imageResult.insertId;
+            }
 
-                await logActivity(
-                    c,
-                    tree.FamilyTreeID,
-                    userID,
-                    'ADD_IMAGE',
-                    'FTImageT',
-                    imageResult.insertId,
-                    id,
-                    imageType === 'Profile'
-                        ? 'Added profile picture'
-                        : `Added picture ${sortOrder + 1}`
-                );
+            await logActivity(
+                c,
+                tree.FamilyTreeID,
+                userID,
+                'ADD_IMAGE',
+                'FTImageT',
+                imageID,
+                id,
+                profileOnly
+                    ? 'Saved profile image'
+                    : (lifeOnly ? `Saved life-stage image ${sortOrder}` :
+                        (imageType === 'Profile' ? 'Added profile picture' : `Added picture ${sortOrder + 1}`))
+            );
 
-                return {
-                    ImageID: imageResult.insertId,
-                    ImageType: imageType,
-                    SortOrder: sortOrder,
-                    StorageKey: storageKey,
-                    url: await publicImageUrl(storageKey)
-                };
-            });
+            return {
+                ImageID: imageID,
+                ImageType: imageType,
+                SortOrder: sortOrder,
+                ...pictureMetadata,
+                StorageKey: storageKey,
+                url: await publicImageUrl(storageKey)
+            };
+        });
 
-            res.status(201).json(result);
-        } catch (e) {
-            res.status(e.status || 500).json({
-                message: safeFamilyTreeErrorMessage(e)
-            });
-        }
+        return res.status(201).json(result);
+    } catch (err) {
+        return res.status(err.status || 500).json({
+            message: safeFamilyTreeErrorMessage(err),
+            ...(safeFamilyTreeErrorDetail(err, 'requiresConfirmation') === true
+                ? { requiresConfirmation: true } : {})
+        });
     }
+}
+
+router.post(
+    '/persons/:id/pictures',
+    auth,
+    upload.single('picture'),
+    (req, res) => savePersonPicture(req, res)
 );
 
 router.delete(
@@ -6283,7 +5986,6 @@ router.delete(
     async (req, res) => {
         const id = Number(req.params.id);
         const userID = req.user.userId;
-        const code = String((req.body || {}).familyTreeCode || '');
         const requestedImageIDs = Array.isArray((req.body || {}).imageIDs)
             ? req.body.imageIDs
             : [];
@@ -6309,24 +6011,9 @@ router.delete(
         }
 
         try {
+            const code = personPictureWriteCode(req);
             const result = await withTx(async c => {
-                const tree = await requireTree(c, code, userID);
-
-                const [member] = await c.query(
-                    `SELECT 1
-                       FROM FTFamilyTreePersonT
-                      WHERE FamilyTreeID=? AND PersonID=?
-                      LIMIT 1`,
-                    [tree.FamilyTreeID, id]
-                );
-
-                if (!member.length) {
-                    const err = new Error(
-                        'Person is not in this Family Tree.'
-                    );
-                    err.status = 404; markExpectedClientError(err);
-                    throw err;
-                }
+                const tree = await requirePersonPictureTree(c, code, userID, id);
 
                 const placeholders = imageIDs.map(() => '?').join(',');
 
@@ -6407,27 +6094,11 @@ router.post(
         const id = Number(req.params.id);
         const selectedImageID = Number(req.params.imageID);
         const userID = req.user.userId;
-        const code = String((req.body || {}).familyTreeCode || '');
 
         try {
+            const code = personPictureWriteCode(req);
             const result = await withTx(async c => {
-                const tree = await requireTree(c, code, userID);
-
-                const [member] = await c.query(
-                    `SELECT 1
-                       FROM FTFamilyTreePersonT
-                      WHERE FamilyTreeID=? AND PersonID=?
-                      LIMIT 1`,
-                    [tree.FamilyTreeID, id]
-                );
-
-                if (!member.length) {
-                    const err = new Error(
-                        'Person is not in this Family Tree.'
-                    );
-                    err.status = 404; markExpectedClientError(err);
-                    throw err;
-                }
+                const tree = await requirePersonPictureTree(c, code, userID, id);
 
                 const [selectedRows] = await c.query(
                     `SELECT *
@@ -6497,6 +6168,18 @@ router.post(
                 const formerProfileLifeKey = oldProfile
                     ? lifeFileName(id, selectedSortOrder)
                     : null;
+
+                const swapSources = new Set(
+                    [selected.StorageKey, oldProfile?.StorageKey].filter(Boolean)
+                );
+                const swapDestinations = [newProfileKey, formerProfileLifeKey].filter(Boolean);
+                for (const key of swapDestinations) {
+                    if (!swapSources.has(key) && await imageExists(key)) {
+                        const err = new Error('A picture file already exists for this PersonID. No picture was overwritten.');
+                        err.status = 409; markExpectedClientError(err);
+                        throw err;
+                    }
+                }
 
                 const tempSelectedKey =
                     `_swap/${id}_selected_${Date.now()}.jpg`;

@@ -1,0 +1,59 @@
+--- a/httpdocs/js/FTPerson.js
++++ b/httpdocs/js/FTPerson.js
+@@ -553,6 +553,56 @@
+         $('savePictureBtn').disabled = false;
+         $('cancelPictureBtn').disabled = false;
+     }
++}
++
++function deletePictureCard(image, label) {
++    const imageID = Number(image.ImageID);
++    const url = safeImageUrl(image.url);
++    const caption = image.Caption || '';
++
++    return `
++        <label class="life-card" style="cursor:pointer">
++            <input
++                type="checkbox"
++                class="delete-picture-choice"
++                value="${imageID}"
++                style="width:auto;margin-bottom:6px"
++            >
++            ${url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(label)}" style="cursor:pointer">` : ''}
++            <div class="picture-label">${escapeHtml(label)}</div>
++            ${caption ? `<div class="small">${escapeHtml(caption)}</div>` : ''}
++        </label>
++    `;
++}
++
++function openDeletePictureModal() {
++    const pictures = [];
++
++    if (currentProfile) {
++        pictures.push({
++            image: currentProfile,
++            label: 'Profile Picture'
++        });
++    }
++
++    currentLifeImages.forEach(image => {
++        pictures.push({
++            image,
++            label: `Picture ${Number(image.SortOrder) + 1}`
++        });
++    });
++
++    if (!pictures.length) {
++        $('pictureStatus').textContent = 'There are no pictures to delete.';
++        return;
++    }
++
++    $('deletePictureChoices').innerHTML = pictures
++        .map(item => deletePictureCard(item.image, item.label))
++        .join('');
++
++    $('deletePictureStatus').textContent = '';
++    $('deletePictureModal').classList.add('show');
+ }
+ 
+ async function deleteSelectedPictures() {

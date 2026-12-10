@@ -1,0 +1,55 @@
+--- a/httpdocs/js/FTPersonNew.js
++++ b/httpdocs/js/FTPersonNew.js
+@@ -36,7 +36,51 @@
+ document.addEventListener('DOMContentLoaded',()=>{if(!token()){location.href='login.html';return}$('backBtn').onclick=()=>history.length>1?history.back():location.href='FamilyTree2.html';$('familyTreeCodeDisplay').textContent=code||'New code will be assigned when saved';$('Died').onchange=()=>{$('DeathDate').disabled=!$('Died').checked};$('rDied').onchange=()=>{$('rDeathDate').disabled=!$('rDied').checked;if(!$('rDied').checked)$('rDeathDate').value=''};$('checkDuplicatesBtn').onclick=()=>duplicates(mainData(),$('duplicateBody'),$('duplicateSection'),$('statusMessage'),mainDifferent,false).catch(e=>$('statusMessage').textContent=e.message);$('clearBtn').onclick=()=>{if(saved)return;$('personForm').reset();$('duplicateSection').classList.add('hidden');mainDifferent=new Set()};
+ $('personForm').onsubmit=async e=>{e.preventDefault();if(saved)return;const p=mainData();if(!p.FirstName&&!p.LastName)return $('statusMessage').textContent='Enter First Name or Last Name.';$('savePersonBtn').disabled=true;const r=await fetch(`${BASE_URL}/familytree/persons`,{method:'POST',headers:ah(),body:JSON.stringify({...p,confirmedDifferentPersonIDs:[...mainDifferent]})}),d=await r.json();if(r.status===409&&d.code==='DUPLICATE_REVIEW_REQUIRED'){$('savePersonBtn').disabled=false;renderDuplicates(d.matches||[],$('duplicateBody'),$('duplicateSection'),$('statusMessage'),mainDifferent,false);return}if(!r.ok){$('savePersonBtn').disabled=false;return $('statusMessage').textContent=d.message||'Save failed'}saved=true;personID=d.PersonID;code=d.FamilyTreeCode;sessionStorage.setItem('familyTreeCode',code);$('personIDDisplay').textContent=personID;$('familyTreeCodeDisplay').textContent=code;$('savePersonBtn').style.display='none';$('clearBtn').style.display='none';document.querySelectorAll('#personForm input,#personForm select').forEach(x=>x.disabled=true);$('part2Section').classList.remove('hidden');$('statusMessage').textContent='Person saved. Part 2 actions save independently.';await Promise.all([loadRel(),loadContacts(),loadEvents()])};
+ document.querySelectorAll('[data-addrel]').forEach(b=>b.onclick=()=>{activeRel=b.dataset.addrel;clearRelated();$('relatedTitle').textContent='ADD '+(activeRel==='mother'?'BIOLOGICAL MOTHER':activeRel==='father'?'BIOLOGICAL FATHER':activeRel==='child'?'BIOLOGICAL CHILD':activeRel==='sibling'?'BIOLOGICAL SIBLING':activeRel.toUpperCase());$('relatedModal').classList.add('show')});$('rCloseBtn').onclick=()=> $('relatedModal').classList.remove('show');$('rCheckBtn').onclick=()=>duplicates(relatedData(),$('rDupBody'),$('rDupWrap'),$('rStatus'),relatedDifferent,true).catch(e=>$('rStatus').textContent=e.message);$('rSaveBtn').onclick=()=>saveRelated().catch(e=>$('rStatus').textContent=e.message);
+-$('uploadProfileBtn').onclick=async()=>{const f=$('profileImage').files[0];if(!f)return $('profileStatus').textContent='Select a picture.';const upload=async replace=>{const fd=new FormData();fd.append('profileImage',f);fd.append('familyTreeCode',code);if(replace)fd.append('replaceProfile','1');const r=await fetch(`${BASE_URL}/familytree/persons/${personID}/profile-image`,{method:'POST',headers:{Authorization:`Bearer ${token()}`},body:fd}),d=await r.json();if(r.status===409&&!replace){if(confirm('A profile picture already exists for this PersonID. Replace it?'))return upload(true);$('profileStatus').textContent='Picture was not replaced.';return}if(!r.ok)throw new Error(d.message||'Picture upload failed');$('profileStatus').textContent='Profile picture saved.';$('profilePreview').src=URL.createObjectURL(f)};upload(false).catch(e=>$('profileStatus').textContent=e.message)};
++$('uploadProfileBtn').onclick = async () => {
++    const file = $('profileImage').files[0];
++    if (!file) {
++        $('profileStatus').textContent = 'Select a picture.';
++        return;
++    }
++
++    const upload = async replace => {
++        const formData = new FormData();
++        formData.append('picture', file);
++        formData.append('familyTreeCode', code);
++        formData.append('pictureMode', 'profile');
++        if (replace) {
++            formData.append('replaceProfile', '1');
++        }
++
++        const response = await fetch(
++            `${BASE_URL}/familytree/persons/${personID}/pictures?familyTreeCode=${encodeURIComponent(code)}`,
++            {
++                method: 'POST',
++                headers: { Authorization: `Bearer ${token()}` },
++                body: formData
++            }
++        );
++        const data = await response.json();
++
++        if (response.status === 409 && data.requiresConfirmation === true && !replace) {
++            if (confirm('A profile picture already exists for this PersonID. Replace it?')) {
++                return upload(true);
++            }
++            $('profileStatus').textContent = 'Picture was not replaced.';
++            return;
++        }
++        if (!response.ok) {
++            throw new Error(data.message || 'Picture upload failed');
++        }
++
++        $('profileStatus').textContent = 'Profile picture saved.';
++        $('profilePreview').src = URL.createObjectURL(file);
++    };
++
++    await upload(false).catch(error => {
++        $('profileStatus').textContent = error.message;
++    });
++};
+ $('addContactBtn').onclick=()=>{['ContactType','ContactValue','ContactNote'].forEach(id=>$(id).value='');$('ContactPrimary').checked=false;$('contactModalStatus').textContent='';$('contactModal').classList.add('show')};
+ $('closeContactBtn').onclick=()=>$('contactModal').classList.remove('show');
+ $('saveContactBtn').onclick=()=>saveContact().catch(e=>$('contactModalStatus').textContent=e.message);

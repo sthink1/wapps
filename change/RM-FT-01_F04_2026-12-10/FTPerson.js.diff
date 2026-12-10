@@ -1,0 +1,13 @@
+--- a/httpdocs/js/FTPerson.js
++++ b/httpdocs/js/FTPerson.js
+@@ -1660,6 +1660,10 @@
+ 
+     window.FTPictures.mountEntry($('pictureEntryFields'));
+     $('addPictureBtn').onclick = () => {
++        if (Number(Boolean(currentProfile)) + currentLifeImages.length >= 5) {
++            $('pictureStatus').textContent = 'A person may have no more than five pictures.';
++            return;
++        }
+         clearPictureForm();
+         $('addPictureModal').classList.add('show');
+     };

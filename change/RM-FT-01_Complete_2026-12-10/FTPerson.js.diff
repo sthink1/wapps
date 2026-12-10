@@ -1,0 +1,88 @@
+--- a/httpdocs/js/FTPerson.js
++++ b/httpdocs/js/FTPerson.js
+@@ -338,25 +338,47 @@
+     currentProfile = null;
+     currentLifeImages = [];
+ 
+-    let response = await fetch(
+-        `${BASE_URL}/familytree/persons/${personID}/profile-image` +
+-        `?familyTreeCode=${encodeURIComponent(familyTreeCode)}`,
+-        {
+-            headers: authHeaders(false)
+-        }
+-    );
+-
+     const profileImage = $('profileImage');
+-
+-    if (response.ok) {
++    const host = $('lifeStrip');
++    let images;
++
++    try {
++        const response = await fetch(
++            `${BASE_URL}/familytree/persons/${personID}/pictures` +
++            `?familyTreeCode=${encodeURIComponent(familyTreeCode)}`,
++            {
++                headers: authHeaders(false)
++            }
++        );
+         const data = await response.json();
+ 
+-        currentProfile = data;
++        if (!response.ok) {
++            throw new Error(data.message || 'Unable to load pictures.');
++        }
++        if (!Array.isArray(data.images)) {
++            throw new Error('Invalid picture response.');
++        }
++        images = data.images;
++    } catch (error) {
++        // Do not retain previously displayed pictures after a failed authorized read.
++        profileImage.src = 'images/person-placeholder.svg';
++        profileImage.classList.add('placeholder-photo');
++        profileImage.removeAttribute('data-image-id');
++        profileImage.oncontextmenu = null;
++        host.innerHTML = '';
++        throw error;
++    }
++
++    currentProfile = images.find(image => image.ImageType === 'Profile') || null;
++    currentLifeImages = images.filter(image => image.ImageType === 'Life');
++
++    if (currentProfile) {
++        const image = currentProfile;
+         profileImage.classList.remove('placeholder-photo');
+-        profileImage.src = safeImageUrl(data.url);
+-        profileImage.dataset.imageId = data.ImageID;
++        profileImage.src = safeImageUrl(image.url);
++        profileImage.dataset.imageId = image.ImageID;
+         profileImage.oncontextmenu = event =>
+-            showImageContextMenu(event, data.ImageID, true);
++            showImageContextMenu(event, image.ImageID, true);
+     } else {
+         profileImage.src = 'images/person-placeholder.svg';
+         profileImage.classList.add('placeholder-photo');
+@@ -364,23 +386,6 @@
+         profileImage.oncontextmenu = null;
+     }
+ 
+-    response = await fetch(
+-        `${BASE_URL}/familytree/persons/${personID}/life-images` +
+-        `?familyTreeCode=${encodeURIComponent(familyTreeCode)}`,
+-        {
+-            headers: authHeaders(false)
+-        }
+-    );
+-
+-    const data = await response.json();
+-
+-    if (!response.ok) {
+-        throw new Error(data.message || 'Unable to load other pictures.');
+-    }
+-
+-    currentLifeImages = data.images || [];
+-
+-    const host = $('lifeStrip');
+     host.innerHTML = '';
+ 
+     for (let slot = 1; slot <= 4; slot++) {

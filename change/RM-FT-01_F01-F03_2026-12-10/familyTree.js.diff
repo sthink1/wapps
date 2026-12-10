@@ -1,0 +1,132 @@
+--- a/routes/familyTree.js
++++ b/routes/familyTree.js
+@@ -5741,6 +5741,49 @@
+     }
+ });
+ 
++// Optional metadata is common to Profile and Life pictures. Missing fields
++// preserve existing metadata on replacement; explicit blank fields clear it.
++function personPictureMetadata(body) {
++    const metadata = {};
++    const invalid = message => {
++        const err = new Error(message);
++        err.status = 400; markExpectedClientError(err);
++        throw err;
++    };
++    if (Object.hasOwn(body, 'approxAge')) {
++        const value = body.approxAge;
++        if (value === '' || value === null) metadata.ApproxAge = null;
++        else {
++            if (typeof value !== 'string' || !/^\d{1,3}$/.test(value) || Number(value) > 130) {
++                invalid('Approximate Age must be a whole number from 0 to 130.');
++            }
++            metadata.ApproxAge = Number(value);
++        }
++    }
++    if (Object.hasOwn(body, 'imageDate')) {
++        const value = body.imageDate;
++        if (value === '' || value === null) metadata.ImageDate = null;
++        else {
++            if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
++                value.slice(0, 4) < '1000') invalid('Enter a valid Picture Date.');
++            const date = new Date(`${value}T00:00:00Z`);
++            if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
++                invalid('Enter a valid Picture Date.');
++            }
++            metadata.ImageDate = value;
++        }
++    }
++    if (Object.hasOwn(body, 'caption')) {
++        const value = body.caption;
++        if (value === '' || value === null) metadata.Caption = null;
++        else {
++            if (typeof value !== 'string' || value.length > 500) invalid('Caption must be 500 characters or fewer.');
++            metadata.Caption = value;
++        }
++    }
++    return metadata;
++}
++
+ async function savePersonPicture(req, res) {
+     const id = Number(req.params.id);
+     const userID = req.user.userId;
+@@ -5761,11 +5804,12 @@
+                     (lifeOnly ? 'Life image is required.' : 'Picture is required.')
+             });
+         }
++        const metadata = personPictureMetadata(body);
+         const result = await withTx(async c => {
+             const tree = await requirePersonPictureTree(c, code, userID, id);
+ 
+             const [images] = await c.query(
+-                `SELECT ImageID,ImageType,SortOrder,StorageKey
++                `SELECT ImageID,ImageType,SortOrder,StorageKey,ApproxAge,ImageDate,Caption
+                    FROM FTImageT
+                   WHERE PersonID=?
+                   ORDER BY ImageID`,
+@@ -5830,21 +5874,30 @@
+                 throw err;
+             }
+ 
++            const pictureMetadata = {};
++            for (const field of ['ApproxAge', 'ImageDate', 'Caption']) {
++                pictureMetadata[field] = Object.hasOwn(metadata, field)
++                    ? metadata[field]
++                    : (replacing ? profile[field] ?? null : null);
++            }
++
+             const optimizedBuffer = await optimizeFamilyTreeImage(req.file.buffer);
+             await putImage(storageKey, optimizedBuffer);
+ 
+             let imageID;
+             if (replacing) {
+                 imageID = profile.ImageID;
+-                // Retain the previous Profile metadata and update the same record.
++                // Update the same profile record with the new picture's metadata.
+                 await c.query(
+                     `UPDATE FTImageT
+                      SET StorageKey=?,
+                          OriginalFileName=?,
++                         ApproxAge=?, ImageDate=?, Caption=?,
+                          UpdatedByUserID=?,
+                          UpdatedAt=NOW()
+                      WHERE ImageID=?`,
+-                    [storageKey, req.file.originalname, userID, imageID]
++                    [storageKey, req.file.originalname, pictureMetadata.ApproxAge,
++                        pictureMetadata.ImageDate, pictureMetadata.Caption, userID, imageID]
+                 );
+                 if (
+                     profile.StorageKey &&
+@@ -5853,9 +5906,6 @@
+                     await safelyDeleteImage(profile.StorageKey);
+                 }
+             } else {
+-                const approxAge = profileOnly || body.approxAge === '' || body.approxAge == null
+-                    ? null
+-                    : Number(body.approxAge);
+                 const [imageResult] = await c.query(
+                     `INSERT INTO FTImageT
+                      (
+@@ -5877,11 +5927,11 @@
+                     [
+                         id,
+                         imageType,
+-                        Number.isFinite(approxAge) ? approxAge : null,
+-                        profileOnly ? null : (body.imageDate || null),
++                        pictureMetadata.ApproxAge,
++                        pictureMetadata.ImageDate,
+                         storageKey,
+                         req.file.originalname,
+-                        profileOnly ? null : (body.caption || null),
++                        pictureMetadata.Caption,
+                         sortOrder,
+                         userID
+                     ]
+@@ -5907,6 +5957,7 @@
+                 ImageID: imageID,
+                 ImageType: imageType,
+                 SortOrder: sortOrder,
++                ...pictureMetadata,
+                 StorageKey: storageKey,
+                 url: await publicImageUrl(storageKey)
+             };

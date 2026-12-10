@@ -323,6 +323,22 @@ footer {
 .life-card img,.profile-col img {
     cursor:context-menu
 }
+.ft-picture-interactive {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+}
+.ft-picture-interactive:focus-visible {
+    outline: 2px solid #376da8;
+    outline-offset: 2px;
+}
+.image-context-menu {
+    max-width: 100vw;
+    max-height: 100vh;
+    min-width: min(180px, 100vw);
+    overflow: auto;
+}
 .modal-status {
     min-height:20px;
     margin-top:8px;
@@ -617,6 +633,8 @@ footer {
       </div>
       <div class="profile-col">
        <img alt="Profile picture" id="profileImage" src="images/person-placeholder.svg"/>
+       <div id="profileCaption" style="overflow-wrap:anywhere"></div>
+       <div id="profileDetails" class="small"></div>
        <div class="small">
         Profile Picture
        </div>
@@ -634,7 +652,10 @@ footer {
        </button>
        <div>
         <div class="picture-instruction">
-         Right click on a picture to make a picture the Profile Picture or to Zoom In.
+         Click, tap, right-click or press and hold a picture for picture options.
+        </div>
+        <div class="status">
+         A person may have no more than five pictures.
         </div>
         <div class="status" id="pictureStatus">
         </div>
@@ -1236,32 +1257,7 @@ footer {
      </b>
      Picture of YOU at various stages of your life.
     </p>
-    <div class="form-grid">
-     <div class="field full">
-      <label>
-       Picture
-      </label>
-      <input accept="image/jpeg,image/png,image/webp" id="newPictureFile" type="file"/>
-     </div>
-     <div class="field">
-      <label>
-       Approximate Age
-      </label>
-      <input id="newPictureAge" max="130" min="0" type="number"/>
-     </div>
-     <div class="field">
-      <label>
-       Picture Date
-      </label>
-      <input id="newPictureDate" type="date"/>
-     </div>
-     <div class="field full">
-      <label>
-       Caption
-      </label>
-      <input id="newPictureCaption" maxlength="500"/>
-     </div>
-    </div>
+    <div class="form-grid" id="pictureEntryFields"></div>
     <div class="edit-actions">
      <button class="green" id="savePictureBtn">
       SAVE PICTURE
@@ -1369,7 +1365,8 @@ footer {
   </footer>
   <script src="js/FTPets.js?v=20261011-1"></script>
   <script src="js/FTPrivacy.js?v=20261012-entryfix1"></script>
-  <script src="js/FTPerson.js?v=20261010-events1">
+  <script src="js/FTPictures.js?v=20261210-picture2"></script>
+  <script src="js/FTPerson.js?v=20261210-picture2">
   </script>
       <script src="js/waPlatform.js"></script>
     <script src="js/usageTracking.js?v=20261108-ft1"></script>

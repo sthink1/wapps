@@ -1,0 +1,12 @@
+--- a/httpdocs/FTPerson.html
++++ b/httpdocs/FTPerson.html
+@@ -653,6 +653,9 @@
+        <div>
+         <div class="picture-instruction">
+          Click, tap, right-click or press and hold a picture for picture options.
++        </div>
++        <div class="status">
++         A person may have no more than five pictures.
+         </div>
+         <div class="status" id="pictureStatus">
+         </div>
