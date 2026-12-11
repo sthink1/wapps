@@ -1205,6 +1205,10 @@ async function saveRelatedPerson() {
 }
 
 function navigateTo(fileName) {
+    if (fileName === 'FTContact.html' || fileName === 'FTEvent.html' || fileName === 'FTNetwork.html') {
+        window.FTPrivacy.navigateRelated(fileName, personID, familyTreeCode);
+        return;
+    }
     window.location.href =
         `${fileName}?PersonID=${encodeURIComponent(personID)}` +
         `&familyTreeCode=${encodeURIComponent(familyTreeCode)}`;
@@ -1258,13 +1262,14 @@ async function deletePerson() {
 }
 
 
-window.addEventListener('pageshow', event => {
+window.addEventListener('pageshow', async event => {
     if (
         event.persisted &&
         token() &&
         personID &&
         familyTreeCode
     ) {
+        if (!await window.FTPrivacy.resumeReady()) return;
         loadContactEventCounts()
             .catch(error => setPageStatus(error.message));
 
@@ -1495,7 +1500,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         await Promise.all([
             loadRelationships(),
             loadImages(),
-            loadContactEventCounts()
+            loadContactEventCounts(),
+            window.FTPets.init()
         ]);
 
         if (!isDeceased(currentPerson)) {
@@ -1591,8 +1597,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const networkBtn = $('networkBtn');
     if (networkBtn) {
-        networkBtn.onclick = () => {
+        networkBtn.onclick = async () => {
             if (isDeceased(currentPerson)) return;
+            if (!await window.FTPrivacy.ensurePageAccess(personID, familyTreeCode)) return;
 
             loadNetwork()
                 .then(() => $('networkModal').classList.add('show'))
@@ -1605,13 +1612,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         searchNetworkingBtn.onclick = () => {
             if (isDeceased(currentPerson)) return;
 
-            const query = new URLSearchParams({
-                PersonID: String(personID),
-                familyTreeCode
-            });
-
-            window.location.href =
-                `FTNetwork.html?${query.toString()}`;
+            navigateTo('FTNetwork.html');
         };
     }
 

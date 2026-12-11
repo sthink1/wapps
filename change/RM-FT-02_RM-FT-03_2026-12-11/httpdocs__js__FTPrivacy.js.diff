@@ -1,0 +1,218 @@
+--- a/httpdocs/js/FTPrivacy.js
++++ b/httpdocs/js/FTPrivacy.js
+@@ -1,13 +1,97 @@
+ 'use strict';
+ window.FTPrivacy = (()=>{
+ const base=window.location.hostname==='localhost'&&window.location.port!=='8080'?'http://localhost:8080':window.location.origin;
+-const bearer=()=>({'Authorization':`Bearer ${localStorage.getItem('token')}`,'Content-Type':'application/json',...(currentPageToken?{'X-FT-Page-Token':currentPageToken}:{})});
++const bearer=()=>({'Authorization':`Bearer ${localStorage.getItem('token')}`,'Content-Type':'application/json',...(activePageToken()?{'X-FT-Page-Token':activePageToken()}:{})});
+ let currentPageToken=null;
++let currentPageBearer=null;
++let currentPagePersonID=null;
++let privatePageScope=null;
++let resumePromise=Promise.resolve(true);
+ const handoff=id=>`FTPrivacyEntry:${id}`;
++const continuationKey='FTPrivacyRelatedEntry';
++const relatedPages=new Set(['FTPerson.html','FTContact.html','FTEvent.html','FTNetwork.html']);
++const pageName=()=>window.location.pathname.split('/').pop();
++const normalizedCode=code=>String(code??'').trim().toUpperCase();
++
++function activePageToken() {
++    return currentPageToken && currentPageBearer && currentPageBearer === localStorage.getItem('token')
++        ? currentPageToken : null;
++}
++
++function clearPageToken() {
++    currentPageToken=null;
++    currentPageBearer=null;
++    currentPagePersonID=null;
++}
++
++function relatedUrl(fileName, personID, code) {
++    if (!relatedPages.has(fileName)) throw new Error('Invalid related Person page.');
++    return `${fileName}?PersonID=${encodeURIComponent(personID)}&familyTreeCode=${encodeURIComponent(code)}`;
++}
++
++function clearContinuation() {
++    try { sessionStorage.removeItem(continuationKey); } catch (_) { /* No handoff available. */ }
++}
++
++function stageContinuation(fileName, personID, code) {
++    clearContinuation();
++    const issued=activePageToken();
++    if (!issued || currentPagePersonID !== Number(personID)) return;
++    // Only an explicit same-Person navigation may transfer a capability. The
++    // short-lived storage entry is consumed once; the server expiry is unchanged.
++    try {
++        sessionStorage.setItem(continuationKey, JSON.stringify({
++            page:fileName, personID:Number(personID), code:normalizedCode(code),
++            token:issued, expires:Date.now()+30000
++        }));
++    } catch (_) { /* Destination falls back to normal key verification. */ }
++}
++
++function consumeContinuation(personID, code) {
++    let raw;
++    try {
++        raw=sessionStorage.getItem(continuationKey);
++        sessionStorage.removeItem(continuationKey);
++        const entry=JSON.parse(raw||'null');
++        if (entry && relatedPages.has(pageName()) && entry.page===pageName() &&
++            entry.personID===Number(personID) && entry.code===normalizedCode(code) &&
++            Number.isFinite(entry.expires) && entry.expires>Date.now() &&
++            /^[0-9a-f]{64}$/i.test(entry.token)) return entry.token;
++    } catch (_) { /* Invalid/absent handoff cannot grant access. */ }
++    return null;
++}
++
++function navigateRelated(fileName, personID, code) {
++    const destination=relatedUrl(fileName,personID,code);
++    stageContinuation(fileName,personID,code);
++    window.location.href=destination;
++}
++
++function backToPerson(personID, code) {
++    if (window.history.length>1) {
++        // Preserve normal Back history. Stage a return only to a known,
++        // same-origin Person page for this Person and Tree.
++        clearContinuation();
++        try {
++            const previous=new URL(document.referrer);
++            if (previous.origin===window.location.origin &&
++                previous.pathname.split('/').pop()==='FTPerson.html' &&
++                Number(previous.searchParams.get('PersonID'))===Number(personID) &&
++                normalizedCode(previous.searchParams.get('familyTreeCode'))===normalizedCode(code)) {
++                stageContinuation('FTPerson.html',personID,code);
++            }
++        } catch (_) { /* Unknown previous page: retain ordinary Back. */ }
++        window.history.back();
++    } else {
++        navigateRelated('FTPerson.html',personID,code);
++    }
++}
+ let pageTokenFetchInstalled = false;
+-function installPageToken(t) {
++function installPageToken(t, personID) {
+     // Keep the current capability in page memory; install only one wrapper.
+     currentPageToken = t;
++    currentPageBearer = localStorage.getItem('token');
++    currentPagePersonID = Number(personID);
+     if (pageTokenFetchInstalled) return;
+     pageTokenFetchInstalled = true;
+     const nativeFetch = window.fetch.bind(window);
+@@ -31,10 +115,14 @@
+             : isRequest ? input.headers : undefined);
+         if (approved) {
+             // Explicit headers (e.g. the one-time handoff) retain their precedence.
+-            if (!headers.has('X-FT-Page-Token')) headers.set('X-FT-Page-Token', currentPageToken);
++            const issued=activePageToken();
++            if (issued && !headers.has('X-FT-Page-Token')) headers.set('X-FT-Page-Token', issued);
+             // Do not allow redirects to forward a custom capability header.
+-            return nativeFetch(isRequest ? input : destination.href,
+-                { ...opts, headers, redirect: 'error' });
++            if (headers.has('X-FT-Page-Token')) {
++                return nativeFetch(isRequest ? input : destination.href,
++                    { ...opts, headers, redirect: 'error' });
++            }
++            return nativeFetch(isRequest ? input : destination.href, opts);
+         }
+         if (headers.has('X-FT-Page-Token')) {
+             headers.delete('X-FT-Page-Token');
+@@ -69,17 +157,81 @@
+ }
+ async function status(personID,familyTreeCode){return api(`status/${personID}?familyTreeCode=${encodeURIComponent(familyTreeCode)}`);}
+ async function unlock(personID,familyTreeCode){const code=await popup('PRIVACY LOCK','Enter the key code for this Person (at least four characters).',true);if(!code)return false;try{const result=await api(`unlock/${personID}`,{method:'POST',body:JSON.stringify({familyTreeCode,keyCode:code})});return result.pageToken||true;}catch(e){await popup('PRIVACY LOCK',e.message);return false;}}
+-async function ensurePageAccess(personID,code){try{
+- const s=await status(personID,code);if(!s.IsPrivate)return true;
+- // Remove handoff immediately. Reloading or reopening the URL requires a NEW key.
+- const issued=sessionStorage.getItem(handoff(personID));sessionStorage.removeItem(handoff(personID));
+- if(issued){const trial=await api(`status/${personID}?familyTreeCode=${encodeURIComponent(code)}`,{headers:bearerWithPageToken(issued)});if(trial.Authorized){installPageToken(issued);return true;}}
+- if(s.IsAdmin)return true;
+- const fresh=await unlock(personID,code);if(!fresh||typeof fresh!=='string')return false;
+- installPageToken(fresh);return true;
+- }catch(e){await popup('PRIVACY LOCK',e.message);return false;}}
++async function validatePageAccess(personID, code) {
++    const continuation=consumeContinuation(personID,code);
++    // The original entry handoff is only for the Person page; consume it once.
++    let entry=null;
++    if (pageName()==='FTPerson.html') {
++        try {
++            entry=sessionStorage.getItem(handoff(personID));
++            sessionStorage.removeItem(handoff(personID));
++        } catch (_) { entry=null; }
++    }
++    if (currentPagePersonID!==Number(personID) || !activePageToken()) clearPageToken();
++    const s=await status(personID,code);
++    privatePageScope=s.IsPrivate ? {personID,code} : null;
++    if (!s.IsPrivate || s.IsAdmin) {
++        clearPageToken();
++        return true;
++    }
++    // A fresh related-page handoff may supersede a token in a restored page.
++    const issued=continuation||entry;
++    if (issued) {
++        const trial=await api(`status/${personID}?familyTreeCode=${encodeURIComponent(code)}`,
++            {headers:bearerWithPageToken(issued)});
++        if (trial.Authorized) {
++            installPageToken(issued,personID);
++            return true;
++        }
++    }
++    if (s.Authorized && activePageToken()) return true;
++    clearPageToken();
++    return false;
++}
++
++async function ensurePageAccess(personID,code) {
++    try {
++        if (await validatePageAccess(personID,code)) return true;
++        const fresh=await unlock(personID,code);
++        if (!fresh||typeof fresh!=='string') return false;
++        installPageToken(fresh,personID);
++        return true;
++    } catch(e) {
++        await popup('PRIVACY LOCK',e.message);
++        return false;
++    }
++}
++
++// Cached private pages must not redisplay stale data after access expires.
++let hiddenForResume=false;
++let previousVisibility='';
++window.addEventListener('pagehide',event=>{
++    if (event.persisted && privatePageScope) {
++        previousVisibility=document.documentElement.style.visibility;
++        document.documentElement.style.visibility='hidden';
++        hiddenForResume=true;
++    }
++});
++window.addEventListener('pageshow',event=>{
++    resumePromise=Promise.resolve(true);
++    if (!event.persisted || !privatePageScope) return;
++    const {personID,code}=privatePageScope;
++    resumePromise=(async()=>{
++        try {
++            if (await validatePageAccess(personID,code)) {
++                if (hiddenForResume) document.documentElement.style.visibility=previousVisibility;
++                hiddenForResume=false;
++                return true;
++            }
++        } catch (_) { /* Do not redisplay data on a failed authorization check. */ }
++        window.location.reload();
++        return false;
++    })();
++});
++function resumeReady() { return resumePromise; }
+ function bearerWithPageToken(pageToken){return {...bearer(),'X-FT-Page-Token':pageToken};}
+ async function openPerson(personID,code){try{
++ clearContinuation();
+  const s=await status(personID,code);
+  if(s.IsPrivate&&!s.IsAdmin){const issued=await unlock(personID,code);if(!issued||typeof issued!=='string')return false;sessionStorage.setItem(handoff(personID),issued);}
+  location.href=`FTPerson.html?PersonID=${encodeURIComponent(personID)}&familyTreeCode=${encodeURIComponent(code)}`;return true;
+@@ -104,5 +256,5 @@
+   }catch(e){alert(e.message);}finally{await sync().catch(e=>alert(e.message));check.disabled=false;}};
+  sync().catch(e=>{st.textContent=e.message;});
+ }
+-return {status,openPerson,ensurePageAccess,buildControl};
++return {status,openPerson,ensurePageAccess,buildControl,navigateRelated,backToPerson,resumeReady};
+ })();

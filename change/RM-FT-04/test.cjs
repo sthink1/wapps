@@ -1,0 +1,44 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const read = name => fs.readFileSync(path.join(root,'httpdocs/js',name),'utf8');
+let passed=0;
+async function test(name, fn){await fn(); console.log('PASS '+name);passed++;}
+function fixture({id=237, auth=true, delayed=false, pets=[], fail=false, bearer='fixture-user'}={}) {
+  const calls=[], listeners={}, els=new Map(), events={}, modal=[];
+  function element(tag='div') {return {tag,style:{},dataset:{},children:[],value:'',textContent:'',classList:{add(){},remove(){},toggle(){},contains(){return false}},appendChild(x){this.children.push(x);return x},append(...xs){this.children.push(...xs)},replaceChildren(){this.children=[]},insertRow(){return this.appendChild(element('tr'))},insertCell(){return this.appendChild(element('td'))},addEventListener(n,f){this[n]=f},remove(){this.removed=true},setAttribute(){},removeAttribute(){},querySelector(){return null},querySelectorAll(){return []},click(){this.clicked=true},focus(){}}}
+  const get=id=>{if(!els.has(id))els.set(id,element());return els.get(id)};
+  let resolveAuth;const gate=delayed?new Promise(r=>resolveAuth=r):Promise.resolve(auth);
+  const location={hostname:'localhost',port:'8080',origin:'http://localhost:8080',pathname:'/FTPerson.html',search:`?PersonID=${id}&familyTreeCode=FT-TEST`,href:''};
+  const document={readyState:'loading',getElementById:get,querySelectorAll:()=>[],addEventListener(n,f){(listeners[n]??=[]).push(f)},createElement(tag){const e=element(tag);if(tag==='input')document.lastInput=e;return e},body:element()};
+  const window={FTPictures:{mountEntry(){return {clear(){},read(){return {}}}}},location,history:{replaceState(){}},addEventListener(n,f){events[n]=f},FTPrivacy:{async ensurePageAccess(){calls.push('auth-start');const result=await gate;calls.push('auth-end:'+result);return result},buildControl(){},async resumeReady(){return auth}},alert(){},open(){}};
+  let data=pets.slice(); const fetch=async(url,opts={})=>{calls.push({url,opts});let method=opts.method||'GET';if(fail)return {ok:false,json:async()=>({message:'Denied'})}; if(method==='POST'&&!url.includes('/picture?')){const p=JSON.parse(opts.body);data.push({petID:99,...p});}if(method==='DELETE'&&!url.includes('/picture?'))data=data.filter(p=>!url.includes('/'+p.petID+'?'));return {ok:true,json:async()=>({pets:data})}};
+  const ctx=vm.createContext({window,document,location,history:window.history,URLSearchParams,URL,Date,localStorage:{getItem:()=>bearer},sessionStorage:{getItem:()=>null},fetch,console,confirm:()=>true,alert:()=>{},FormData:class{append(){}},setTimeout,clearTimeout});
+  window.fetch=fetch;
+  vm.runInContext(read('FTPets.js'),ctx);vm.runInContext(read('FTPerson.js'),ctx);
+  vm.runInContext(`loadPerson=async()=>{currentPerson={Died:0};}; loadRelationships=async()=>{}; loadImages=async()=>{}; loadContactEventCounts=async()=>{}; loadNetworkButtonStatus=async()=>{};`,ctx);
+  const start=()=>Promise.all((listeners.DOMContentLoaded||[]).map(f=>f()));
+  return {calls,get,document,window,events,start,resolveAuth,requests:()=>calls.filter(x=>typeof x==='object')};
+}
+const sample={petID:1,name:'Fixture pet',birthDate:'2020-01-01',died:true,deathDate:'2023-02-01',comment:'Fixture comment'};
+(async()=>{
+ await test('No independent pet initialization or request before startup',()=>{const f=fixture();assert.equal(f.requests().length,0);assert.equal(f.get('addPetBtn').onclick,undefined)});
+ await test('Delayed private authorization blocks request and handlers until approval',async()=>{const f=fixture({delayed:true});const p=f.start();await Promise.resolve();assert.equal(f.requests().length,0);assert.equal(f.get('addPetBtn').onclick,undefined);f.resolveAuth(true);await p;assert.equal(f.requests().length,1);assert.ok(f.calls.indexOf('auth-end:true')<f.calls.indexOf(f.requests()[0]));assert.equal(f.get('petsBody').children[0].children[0].textContent,'No favorite pets entered.')});
+ await test('Cancelled or denied privacy: no pet reads or handlers',async()=>{const f=fixture({auth:false});await f.start();assert.equal(f.requests().length,0);assert.equal(f.get('addPetBtn').onclick,undefined);assert.match(f.get('pageStatus').textContent,/not authorized/)});
+ await test('Missing login: no pet reads',async()=>{const f=fixture({bearer:null});await f.start();assert.equal(f.requests().length,0);assert.equal(f.window.location.href,'login.html')});
+ await test('Invalid Person: no pet reads',async()=>{const f=fixture({id:0});await f.start();assert.equal(f.requests().length,0)});
+ await test('Successful authorization (public/admin share same success branch): correct API, empty list and four handlers',async()=>{const f=fixture();await f.start();assert.equal(f.requests()[0].url,'http://localhost:8080/familytree/persons/237/pets?familyTreeCode=FT-TEST');assert.equal(f.requests()[0].opts.headers.Authorization,'Bearer fixture-user');assert.equal(f.get('petCount').textContent,0);for(const id of ['addPetBtn','deletePetBtn','addPetPictureBtn','deletePetPictureBtn'])assert.equal(typeof f.get(id).onclick,'function')});
+ await test('Existing pet rendering, age, name, comment, selection and edit modal',async()=>{const f=fixture({pets:[sample]});await f.start();const row=f.get('petsBody').children[0];assert.equal(row.children[2].textContent,'3y 1m');assert.equal(row.children[3].children[0].textContent,'Fixture pet');assert.equal(row.children[4].textContent,'Fixture comment');row.click();assert.equal(f.get('petsBody').children[0].style.background,'#fff4cb');row.children[3].children[0].onclick({stopPropagation(){}});assert.equal(f.document.body.children.at(-1).children[0].children[0].textContent,'EDIT PET')});
+ await test('Four-pet limit prevents add modal',async()=>{const f=fixture({pets:[1,2,3,4].map(petID=>({...sample,petID}))});await f.start();f.get('addPetBtn').onclick();assert.equal(f.get('petStatus').textContent,'Maximum of four pets per Person.');assert.equal(f.document.body.children.length,0)});
+ await test('Add modal and save request with authorized startup',async()=>{const f=fixture();await f.start();f.get('addPetBtn').onclick();const panel=f.document.body.children.at(-1).children[0];assert.equal(panel.children[0].textContent,'ADD PET');panel.children[1].children[0].children[0].value='New fixture';await panel.children[2].children[0].onclick();assert.equal(f.requests()[1].opts.method,'POST');assert.equal(JSON.parse(f.requests()[1].opts.body).name,'New fixture');assert.equal(f.get('petStatus').textContent,'Pet saved.')});
+ await test('Selected pet delete and refresh',async()=>{const f=fixture({pets:[sample]});await f.start();f.get('petsBody').children[0].click();await f.get('deletePetBtn').onclick();assert.equal(f.requests()[1].opts.method,'DELETE');assert.equal(f.get('petCount').textContent,0);assert.equal(f.get('petStatus').textContent,'Pet deleted.')});
+ await test('Selected pet picture deletion request',async()=>{const f=fixture({pets:[{...sample,pictureUrl:'https://example.invalid/pet.jpg'}]});await f.start();f.get('petsBody').children[0].click();await f.get('deletePetPictureBtn').onclick();assert.equal(f.requests()[1].opts.method,'DELETE');assert.match(f.requests()[1].url,/\/1\/picture\?/)});
+ await test('Selected pet picture upload request',async()=>{const f=fixture({pets:[sample]});await f.start();f.get('petsBody').children[0].click();await f.get('addPetPictureBtn').onclick();const input=f.document.lastInput;assert.equal(input.clicked,true);input.files=[{name:'fixture.jpg'}];await input.onchange();assert.equal(f.requests()[1].opts.method,'POST');assert.match(f.requests()[1].url,/\/1\/picture\?/);assert.equal(f.get('petStatus').textContent,'Pet picture uploaded.')});
+ await test('Edit pet save request',async()=>{const f=fixture({pets:[sample]});await f.start();f.get('petsBody').children[0].children[3].children[0].onclick({stopPropagation(){}});const panel=f.document.body.children.at(-1).children[0];panel.children[1].children[0].children[0].value='Edited fixture';await panel.children[2].children[0].onclick();assert.equal(f.requests()[1].opts.method,'PUT');assert.equal(JSON.parse(f.requests()[1].opts.body).name,'Edited fixture')});
+ await test('Server rejection remains visible; no protected records rendered',async()=>{const f=fixture({fail:true});await f.start();assert.equal(f.get('petStatus').textContent,'Denied');assert.equal(f.get('petsBody').children.length,0)});
+ await test('Cached return preserves initialized pet view',async()=>{const f=fixture({pets:[sample]});await f.start();await f.events.pageshow({persisted:true});assert.equal(f.get('petCount').textContent,1);assert.equal(f.requests().length,1)});
+ console.log(`${passed}/${passed} PASS`);
+})().catch(e=>{console.error(e);process.exitCode=1});

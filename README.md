@@ -16,11 +16,13 @@
 1. **`standard/WA_Core_Programming_Standards_DRAFT_v1.0_2026-11-12.md`** — Twelve daily Core Standards. The owner approved the Step 2 approach and content; verify that this particular file has been installed and designated effective before treating its filename as authoritative.
 2. **`standard/WA_Detailed_Technical_Standards_DRAFT_v0.4.1_3A-3C_2026-11-12.md`** — Detailed technical requirements, contracts, annexes, tests and exceptions. Verify installed name, latest approved version and effective date before use.
 3. **`standard/WA_Standards_Decision_Register_v1.0_2026-11-12.md`** — Owner-approved decisions D01–D14. Later approved clarifications, including full Family Tree administrator privileges and mandatory code comparisons, must be consulted alongside the register until formally incorporated.
-4. **`standard/WA_File_Development_and_Delivery_Process.md`** — Approved A → B → C → D workflow (November 19, 2026), including dump-first database review, exact deliverable comparisons, owner installation and targeted acceptance.
+4. **[`standard/WA_File_Development_and_Delivery_Process.md`](standard/WA_File_Development_and_Delivery_Process.md)** — Approved A → B → C → D workflow (November 19, 2026), including dump-first database review, exact deliverable comparisons, owner installation and targeted acceptance. Version 1.2, §3 B.1 records the December 10, 2026 Standard #1 enhanced functional-preservation verification requirements.
 5. **`CLAUDE.md` and `TechSummary.md`** — Project-specific architecture and established coding instructions. Record and resolve any conflicts with approved standards; do not silently rely on outdated administrator wording.
 6. **Current authoritative project files and applicable `docs/` testing records** — Inspect the exact files, dependencies and baseline relevant to the requested task.
 
 > **Primary rule — preserve existing functionality and appearance.** Do not change existing behavior, calculations, permissions, navigation, appearance, layout, or data handling except as specifically authorized by the project owner. Necessary changes outside the approved scope require separate approval.
+
+**Mandatory Standard #1 verification:** Follow [Step B.1 of the File Development and Delivery Process](standard/WA_File_Development_and_Delivery_Process.md#b1--standard-1-functional-preservation-verification-approved-december-10-2026) for every revised file affecting WA functionality or appearance. Examine and justify every original-to-final difference, compare applicable structures (including embedded HTML, CSS and JavaScript), evaluate functional impact, independently test affected behavior and verify the exact packaged files. Zero unexplained differences are permitted. Ordinary documentation is excluded from enhanced structural/functional regression testing but retains the existing content, diff, verification-report and checksum requirements.
 
 ### Risk-based work and time management
 

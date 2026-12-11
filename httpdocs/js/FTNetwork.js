@@ -200,11 +200,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
     $('clearBtn').onclick = clearSearch;
-    $('backBtn').onclick = () => {
-        window.history.back();
-    };
+    $('backBtn').onclick = () => window.FTPrivacy.backToPerson(personID, familyTreeCode);
 
     try {
+        if (!await window.FTPrivacy.ensurePageAccess(personID, familyTreeCode)) {
+            $('status').textContent = 'Private Person access was not authorized.';
+            return;
+        }
         await loadFocalPerson();
         $('searchBtn').disabled = false;
     } catch (error) {

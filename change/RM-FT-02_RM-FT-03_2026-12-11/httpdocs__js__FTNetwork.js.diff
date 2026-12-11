@@ -1,0 +1,19 @@
+--- a/httpdocs/js/FTNetwork.js
++++ b/httpdocs/js/FTNetwork.js
+@@ -200,11 +200,13 @@
+         });
+ 
+     $('clearBtn').onclick = clearSearch;
+-    $('backBtn').onclick = () => {
+-        window.history.back();
+-    };
++    $('backBtn').onclick = () => window.FTPrivacy.backToPerson(personID, familyTreeCode);
+ 
+     try {
++        if (!await window.FTPrivacy.ensurePageAccess(personID, familyTreeCode)) {
++            $('status').textContent = 'Private Person access was not authorized.';
++            return;
++        }
+         await loadFocalPerson();
+         $('searchBtn').disabled = false;
+     } catch (error) {

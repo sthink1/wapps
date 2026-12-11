@@ -1,0 +1,5 @@
+# RM-FT-04 — independent test evidence
+
+Node v22.16.0, isolated VM, synthetic DOM, mocked privacy decision and API responses. Actual full delivered FTPerson.js and FTPets.js executed, with unrelated Person loads and picture helper stubbed. 15/15 passed, see test_results.txt. First harness run failed because the picture-helper stub was missing; added the stub and reran successfully. No WA operational source change was needed for that harness failure. Public/admin use the same successful authorization branch in the harness; real identity and server capability validation not tested. Synthetic edit/upload/delete requests do not test database/R2 persistence. Cached return simulates the existing resume gate, not a real browser bfcache. No production or test DB contacted. Real browser acceptance pending. Existing error handling still displays the server message on failed pet load; the approved fix addresses premature initialization, not redesign of failure-state UI.
+
+All three source diffs applied and reversed exactly; JS syntax and named-function inventories passed; HTML structural inventory passed with only two script version values changed.

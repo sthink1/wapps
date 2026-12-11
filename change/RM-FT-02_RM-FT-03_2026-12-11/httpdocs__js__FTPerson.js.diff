@@ -1,0 +1,55 @@
+--- a/httpdocs/js/FTPerson.js
++++ b/httpdocs/js/FTPerson.js
+@@ -1205,6 +1205,10 @@
+ }
+ 
+ function navigateTo(fileName) {
++    if (fileName === 'FTContact.html' || fileName === 'FTEvent.html' || fileName === 'FTNetwork.html') {
++        window.FTPrivacy.navigateRelated(fileName, personID, familyTreeCode);
++        return;
++    }
+     window.location.href =
+         `${fileName}?PersonID=${encodeURIComponent(personID)}` +
+         `&familyTreeCode=${encodeURIComponent(familyTreeCode)}`;
+@@ -1258,13 +1262,14 @@
+ }
+ 
+ 
+-window.addEventListener('pageshow', event => {
++window.addEventListener('pageshow', async event => {
+     if (
+         event.persisted &&
+         token() &&
+         personID &&
+         familyTreeCode
+     ) {
++        if (!await window.FTPrivacy.resumeReady()) return;
+         loadContactEventCounts()
+             .catch(error => setPageStatus(error.message));
+ 
+@@ -1591,8 +1596,9 @@
+ 
+     const networkBtn = $('networkBtn');
+     if (networkBtn) {
+-        networkBtn.onclick = () => {
++        networkBtn.onclick = async () => {
+             if (isDeceased(currentPerson)) return;
++            if (!await window.FTPrivacy.ensurePageAccess(personID, familyTreeCode)) return;
+ 
+             loadNetwork()
+                 .then(() => $('networkModal').classList.add('show'))
+@@ -1605,13 +1611,7 @@
+         searchNetworkingBtn.onclick = () => {
+             if (isDeceased(currentPerson)) return;
+ 
+-            const query = new URLSearchParams({
+-                PersonID: String(personID),
+-                familyTreeCode
+-            });
+-
+-            window.location.href =
+-                `FTNetwork.html?${query.toString()}`;
++            navigateTo('FTNetwork.html');
+         };
+     }
+ 

@@ -1,0 +1,12 @@
+--- a/httpdocs/FTContact.html
++++ b/httpdocs/FTContact.html
+@@ -76,7 +76,8 @@
+         </main>
+     </div>
+     <footer>Copyright © 2026 Wonderful Apps Company - All Rights Reserved | Designed by MPG Jr</footer>
+-    <script src="js/FTContact.js?v=20261012-emailverify1"></script>
++    <script src="js/FTPrivacy.js?v=20261211-related1"></script>
++    <script src="js/FTContact.js?v=20261211-related1"></script>
+         <script src="js/waPlatform.js"></script>
+     <script src="js/usageTracking.js?v=20261108-ft1"></script>
+ </body>

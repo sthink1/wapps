@@ -194,7 +194,11 @@ async function deleteContact(contactID) {
 document.addEventListener('DOMContentLoaded', async () => {
     if (!token()) return window.location.href = 'login.html';
     if (!personID || !familyTreeCode) return $('formStatus').textContent = 'PersonID and FamilyTreeCode are required.';
-    $('backBtn').onclick = () => history.length > 1 ? history.back() : window.location.href = `FTPerson.html?PersonID=${encodeURIComponent(personID)}&familyTreeCode=${encodeURIComponent(familyTreeCode)}`;
+    $('backBtn').onclick = () => window.FTPrivacy.backToPerson(personID, familyTreeCode);
+    if (!await window.FTPrivacy.ensurePageAccess(personID, familyTreeCode)) {
+        $('formStatus').textContent = 'Private Person access was not authorized.';
+        return;
+    }
     $('contactType').addEventListener('change', () => {
         if (nullable($('contactType').value)) $('contactType').classList.remove('field-error');
     });

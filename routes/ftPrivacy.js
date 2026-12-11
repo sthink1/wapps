@@ -237,6 +237,19 @@ function redactPerson(obj){const safe={PersonID:obj.PersonID,IsPrivate:true};for
 async function protection(req,res,next){try{
  const userID=req.user.userId;const path=req.path;const match=path.match(personPath);
  const c=await pool.getConnection();try{
+ // Networking search has a focal Person in the query, not in a /persons/ path.
+ // Apply the same privacy gate without expanding disclosure of other Persons.
+ if (/^\/network\/search\/?$/i.test(path) && (req.method==='GET' || req.method==='HEAD')) {
+   const focalID=Number(req.query.PersonID || req.query.personID || 0);
+   if (Number.isSafeInteger(focalID) && focalID>0) {
+     const tree=await getTree(c,req.query.familyTreeCode,userID);
+     await inTree(c,focalID,tree.FamilyTreeID);
+     const p=await privacyRow(c,focalID);
+     if (p.IsPrivate && !await hasAccess(c,focalID,userID,req.headers['x-ft-page-token'])) {
+       return res.status(423).json({code:'PRIVATE_LOCKED',message:'This Person is private. Enter the key code.'});
+     }
+   }
+ }
  if(match){const id=Number(match[1]),code=req.query.familyTreeCode||req.body?.familyTreeCode;const tree=await getTree(c,code,userID);await inTree(c,id,tree.FamilyTreeID);const p=await privacyRow(c,id);
  if(p.IsPrivate){
    const authorized=await hasAccess(c,id,userID,req.headers['x-ft-page-token']);

@@ -1,0 +1,2 @@
+039193efc973503468d7589f35121c8fea97aa86017702f9271642663326bb37  standard/WA_File_Development_and_Delivery_Process.md
+1a04fb903d96c9efecc30acb27153da4b7ccd82003ef14299aae1954a9150b8a  README.md

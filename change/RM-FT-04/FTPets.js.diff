@@ -1,0 +1,19 @@
+--- a/httpdocs/js/FTPets.js
++++ b/httpdocs/js/FTPets.js
+@@ -22,6 +22,14 @@
+ async function removePet(){const p=selected();if(!p)return;if(!confirm(`Permanently delete ${p.name} and its picture?`))return;try{await request(`${api}/${p.petID}?familyTreeCode=${encodeURIComponent(familyTreeCode)}`,{method:'DELETE'});selectedID=null;await load();status('Pet deleted.')}catch(e){status(e.message)}}
+ async function addPicture(){const p=selected();if(!p)return;const f=document.createElement('input');f.type='file';f.accept='image/jpeg,image/png,image/webp';f.onchange=async()=>{if(!f.files?.length)return;if(p.pictureUrl&&!confirm(`Replace ${p.name}'s existing picture?`))return;const form=new FormData();form.append('picture',f.files[0]);form.append('familyTreeCode',familyTreeCode);try{await request(`${api}/${p.petID}/picture?familyTreeCode=${encodeURIComponent(familyTreeCode)}`,{method:'POST',body:form});await load();status('Pet picture uploaded.')}catch(e){status(e.message)}};f.click()}
+ async function deletePicture(){const p=selected();if(!p)return;if(!p.pictureUrl){status('Selected pet has no picture.');return}if(!confirm(`Delete ${p.name}'s picture?`))return;try{await request(`${api}/${p.petID}/picture?familyTreeCode=${encodeURIComponent(familyTreeCode)}`,{method:'DELETE'});await load();status('Picture deleted.')}catch(e){status(e.message)}}
+-function init(){if(!Number.isInteger(personID)||personID<1)return;$('addPetBtn').onclick=()=>editPet();$('deletePetBtn').onclick=removePet;$('addPetPictureBtn').onclick=addPicture;$('deletePetPictureBtn').onclick=deletePicture;load()}
+-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
++async function init() {
++    if (!Number.isInteger(personID) || personID < 1) return;
++    $('addPetBtn').onclick = () => editPet();
++    $('deletePetBtn').onclick = removePet;
++    $('addPetPictureBtn').onclick = addPicture;
++    $('deletePetPictureBtn').onclick = deletePicture;
++    await load();
++}
++// FTPerson starts this module only after successful Person authorization.
++window.FTPets = { init };
+ })();

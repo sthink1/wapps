@@ -1,0 +1,16 @@
+PASS No independent pet initialization or request before startup
+PASS Delayed private authorization blocks request and handlers until approval
+PASS Cancelled or denied privacy: no pet reads or handlers
+PASS Missing login: no pet reads
+PASS Invalid Person: no pet reads
+PASS Successful authorization (public/admin share same success branch): correct API, empty list and four handlers
+PASS Existing pet rendering, age, name, comment, selection and edit modal
+PASS Four-pet limit prevents add modal
+PASS Add modal and save request with authorized startup
+PASS Selected pet delete and refresh
+PASS Selected pet picture deletion request
+PASS Selected pet picture upload request
+PASS Edit pet save request
+PASS Server rejection remains visible; no protected records rendered
+PASS Cached return preserves initialized pet view
+15/15 PASS

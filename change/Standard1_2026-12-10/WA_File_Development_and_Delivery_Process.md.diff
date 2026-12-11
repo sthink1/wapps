@@ -1,0 +1,45 @@
+--- a/standard/WA_File_Development_and_Delivery_Process.md
++++ b/standard/WA_File_Development_and_Delivery_Process.md
+@@ -1,9 +1,9 @@
+ # Wonderful Apps — File Development and Delivery Process
+ 
+ **Document ID:** WA-FILE-DELIVERY  
+-**Version:** 1.1 — Step A database dump reference clarification, November 19, 2026  
++**Version:** 1.2 — Standard #1 functional preservation verification, December 10, 2026  
+ **Process approval:** November 19, 2026, by project owner  
+-**Document status:** Owner-approved November 19 process; December 9, 2026 single-active-authority reconciliation proposed for manual installation  
++**Document status:** Owner-approved November 19 process; December 9 single-active-authority reconciliation retained; December 10, 2026 enhanced verification requirements approved for incorporation; this revision awaits owner installation  
+ **Intended WA-relative path:** `standard/WA_File_Development_and_Delivery_Process.md`
+ 
+ ## 1. Purpose and applicability
+@@ -46,6 +46,22 @@
+ 5. Perform feasible independent syntax, unit, offline, security-relevant and regression checks before delivery. Identify environments/fixtures, actual outcomes and tests still requiring the owner's local/browser validation. Never label an unexecuted test as PASS.
+ 6. Provide one coherent ZIP containing the necessary complete files, installation manifest, tests and rollback directions. Avoid successive small packages or review-only intermediate deliveries unless a real technical or safety boundary demands separation. Do not include unrelated files or `.original` files: the owner maintains pre-change backups with a `_COPY` suffix.
+ 7. **No assistant installation or project mutation.** The ZIP is a proposal/deliverable for the owner's manual installation, not an automatic update.
++
++#### B.1 — Standard #1: Functional Preservation Verification (approved December 10, 2026)
++
++**Mandatory outcome:** Preserve existing functionality and appearance except for changes explicitly authorized by the owner. Zero unexplained differences are permitted. Generating a diff, confirming syntax or counting functions does not establish functional preservation.
++
++**Applicability:** Apply the enhanced verification below to every revised file that affects WA functioning or appearance, including source, embedded HTML/CSS/JavaScript, operational configuration, database code, security controls, and native/PWA assets as applicable. Ordinary documentation (such as README and Markdown reports or instructions) is excluded from the enhanced structural and functional regression requirements; it remains subject to accurate content review, original-to-final diff, separate verification report, checksums and appropriate document checks under the existing delivery process. Classify by actual purpose, not extension alone. New operational files require applicable structural and functional checks and review of their impact on existing files; they have no original-file diff.
++
++Perform all five verification levels before delivery:
++
++1. **Complete source comparison.** Use the exact authoritative original and exact final artifact. Examine every diff hunk and every added, removed, modified or relocated line, including formatting-only changes. Account for every difference in the per-file verification report (line or hunk ranges may group changes sharing a single justification). Do not merely attach a generated diff. Confirm no changes outside the approved scope. For narrow changes, reverse the approved edits and verify byte-for-byte reconstruction of the original; verify forward reconstruction against the final file. For reorganizations or cross-file moves, trace each original behavior to its replacement and verify the affected callers and dependencies.
++2. **Structural comparison.** Examine all applicable language and asset types, including embedded code. For JavaScript, account for functions, variables, handlers, initialization, control flow, requests, validation and error handling. For HTML, account for elements, IDs, classes, controls, forms, modals, links, script references and structure. For CSS, account for selectors, properties, values, specificity, inheritance, responsive rules and layout. For SQL, account for schema, queries, constraints, indexes, relationships and data integrity; for JSON/configuration, account for keys, values, dependencies and operational settings. Use appropriate equivalent inventories for other file types. Every removed function or structural component must be traced to an equivalent implementation or explicitly authorized for removal. An inventory alone is not proof of equivalence.
++3. **Functional impact examination.** Evaluate each difference for direct and indirect effects on behavior, appearance, calculations, navigation, permissions, privacy, security, data integrity and related workflows. Classify each change as directly implementing the approved task, necessary supporting change with justification, verified relocation/equivalent replacement, or approved formatting/standardization with preservation evidence. Reject unrelated, unexplained or unintentionally destructive differences; stop and obtain approval for a material scope expansion. Do not use formatting or consolidation as justification for loss of existing functionality.
++4. **Independent functional testing.** Exercise the actual affected handlers, controls and workflows, including relevant boundary conditions and regression risks, using feasible isolated tests. Where appearance is affected, check the relevant layout and responsive behavior as feasible. Inspect affected dependencies and callers; preserve previously accepted results unless specific regression risk warrants retesting. Record the test environment, fixtures, commands, actual results and limitations. Distinguish simulated, real-browser, device and live-environment evidence; never claim an unexecuted test passed. Defer owner-only acceptance checks to Step D, not as a substitute for feasible independent tests.
++5. **Final deliverable verification.** Confirm that the exact examined and tested files are the files packaged, with SHA-256 evidence for original and final files, complete unified diffs, separate per-file reports and verified ZIP contents. Any subsequent operational edit requires renewed affected comparison and testing before delivery.
++
++Each operational replacement verification report must identify its authoritative baseline and original/final SHA-256, account for all changed sections and their authorization, record applicable structural inventories and preservation/relocation evidence, identify direct and indirect impacts, record actual independent tests and remaining acceptance checks, and explicitly state whether zero unexplained differences remain. If a difference cannot be justified or preservation cannot be adequately established, do not present it as verified; correct it or disclose the blocker for owner disposition. Source comparison establishes the extent of changes, not by itself runtime equivalence.
+ 
+ **B exit:** One downloadable, verified package containing all agreed implementation files and supporting evidence, with any limitations disclosed.
+ 
+@@ -131,6 +147,6 @@
+ 
+ ## 7. Adoption and maintenance
+ 
+-The **A → B → C → D process**, including the mandatory `install/` directory, was explicitly approved by the owner on **November 19, 2026**. Version 1.1 adds the subsequently approved Step A database-dump-first clarification. This replacement is **prepared separately** and does not claim that the earlier version was installed; the owner must verify the current authoritative baseline before replacing the file.
++The **A → B → C → D process**, including the mandatory `install/` directory, was explicitly approved by the owner on **November 19, 2026**. Version 1.1 adds the subsequently approved Step A database-dump-first clarification. Version 1.2 records the owner-approved December 10, 2026 Standard #1 verification requirements in §3 B.1, including the documentation-only exclusion. This replacement is **prepared separately** and does not claim that the earlier version was installed; the owner must verify the current authoritative baseline before replacing the file.
+ 
+ Any future change to this procedure requires owner agreement and, if this file already exists in the authoritative project, a full replacement-file diff, per-file verification report, checksum and appropriate tests. The root `README.md` now references this process. The December 7 location reconciliation, December 8 authority/branch reconciliation and December 9 single-active-authority clarification preserve the approved A → B → C → D requirements and approval date.

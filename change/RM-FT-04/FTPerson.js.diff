@@ -1,0 +1,12 @@
+--- a/httpdocs/js/FTPerson.js
++++ b/httpdocs/js/FTPerson.js
+@@ -1500,7 +1500,8 @@
+         await Promise.all([
+             loadRelationships(),
+             loadImages(),
+-            loadContactEventCounts()
++            loadContactEventCounts(),
++            window.FTPets.init()
+         ]);
+ 
+         if (!isDeceased(currentPerson)) {

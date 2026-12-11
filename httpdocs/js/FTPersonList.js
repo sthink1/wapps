@@ -300,6 +300,11 @@ document.addEventListener('DOMContentLoaded', () => {
             : window.location.href = 'FamilyTree2.html';
 
     document.getElementById('refreshBtn').onclick = () => {
+        filterText = '';
+        selectedLetter = '';
+        document.getElementById('filterInput').value = '';
+        document.getElementById('letterSelect').value = '';
+        renderTreeSections();
         load().catch(error => {
             document.getElementById('statusMessage').textContent = error.message;
         });
