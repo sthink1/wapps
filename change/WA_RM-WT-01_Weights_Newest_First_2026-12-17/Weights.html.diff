@@ -1,0 +1,45 @@
+--- a/httpdocs/Weights.html
++++ b/httpdocs/Weights.html
+@@ -789,6 +789,7 @@
+             latestDate = null;
+         }
+ 
++        const rowGroups = [];
+         let previousWeight = null;
+         data.forEach(weight => {
+             // Format date from YYYY-MM-DD string
+@@ -821,7 +822,7 @@
+                     }
+                 </td>
+             `;
+-            tableBody.appendChild(mainRow);
++            const rows = [mainRow];
+ 
+             if (weightActivityMap[weight.WeightID] && weightActivityMap[weight.WeightID].length > 1) {
+                 weightActivityMap[weight.WeightID].forEach(wa => {
+@@ -834,9 +835,11 @@
+                         <td></td>
+                         <td>${escapeHtml(activityMap[wa.ActivityID]?.Activity || 'Unknown')}</td>
+                     `;
+-                    tableBody.appendChild(expandableRow);
++                    rows.push(expandableRow);
+                 });
+             }
++
++            rowGroups.push({ date: weight.DateWeight, rows });
+ 
+             if (weight.DateWeight) {
+                 const date = new Date(weight.DateWeight + 'T00:00:00').getTime();
+@@ -845,6 +848,12 @@
+                 if (numericWeight < minWeight) minWeight = numericWeight;
+                 if (numericWeight > maxWeight) maxWeight = numericWeight;
+             }
++        });
++
++        // Display newest dates first without changing chronological calculations or same-date order.
++        rowGroups.sort((a, b) => b.date.localeCompare(a.date));
++        rowGroups.forEach(({ rows }) => {
++            rows.forEach(row => tableBody.appendChild(row));
+         });
+ 
+         weightPoints.sort((a, b) => a.date - b.date);

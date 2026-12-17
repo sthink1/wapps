@@ -1,0 +1,78 @@
+--- a/httpdocs/Weights.html
++++ b/httpdocs/Weights.html
+@@ -1629,51 +1629,14 @@
+         const cancelDeleteBtn = document.getElementById('cancelDelete');
+         const deleteError = document.getElementById('deleteError');
+ 
+-        deleteForm.onsubmit = async (e) => {
+-    e.preventDefault();
+-    const startDate = document.getElementById('deleteStartDate').value; // e.g., "2025-05-01"
+-    const endDate = document.getElementById('deleteEndDate').value; // e.g., "2025-06-01"
+-    deleteError.textContent = '';
+-
+-    // Client-side validation
+-    if (!startDate || !endDate) {
+-        deleteError.textContent = 'Both start and end dates are required.';
+-        return;
+-    }
+-    if (startDate > endDate) { // String comparison works for YYYY-MM-DD
+-        deleteError.textContent = 'Start date cannot be after end date.';
+-        return;
+-    }
+-    if (earliestDate && latestDate) {
+-        if (startDate < earliestDate || endDate > latestDate) {
+-            deleteError.textContent = 'Selected dates are outside the available data range.';
+-            return;
+-        }
+-    }
+-
+-    try {
+-        const response = await makeAuthenticatedRequest(`${BASE_URL}/weights/range`, {
+-            method: 'DELETE',
+-            body: JSON.stringify({ startDate, endDate })
+-        });
+-        if (response.success) {
+-            alert(response.message || 'Weights deleted successfully!');
+-            deleteModal.style.display = 'none';
+-            await fetchAndRenderData();
+-        }
+-    } catch (error) {
+-        deleteError.textContent = error.message;
+-    }
+-};
+-
+         deleteBtn.onclick = () => {
+             closeAllModals();
+             deleteModal.style.display = 'flex';
+             deleteForm.reset();
+             deleteError.textContent = '';
+-            // Set default dates based on available data
+-            document.getElementById('deleteStartDate').value = earliestDate ? earliestDate.toISOString().split('T')[0] : '';
+-            document.getElementById('deleteEndDate').value = latestDate ? latestDate.toISOString().split('T')[0] : '';
++            // Require the user to select both dates deliberately.
++            document.getElementById('deleteStartDate').value = '';
++            document.getElementById('deleteEndDate').value = '';
+         };
+ 
+         cancelDeleteBtn.onclick = () => {
+@@ -1691,12 +1654,18 @@
+                 deleteError.textContent = 'Both start and end dates are required.';
+                 return;
+             }
+-            if (new Date(startDate) > new Date(endDate)) {
++            // Compare calendar dates as YYYY-MM-DD strings, without timezone conversion.
++            const dateFormat = /^\d{4}-\d{2}-\d{2}$/;
++            if (!dateFormat.test(startDate) || !dateFormat.test(endDate)) {
++                deleteError.textContent = 'Dates must use YYYY-MM-DD format.';
++                return;
++            }
++            if (startDate > endDate) {
+                 deleteError.textContent = 'Start date cannot be after end date.';
+                 return;
+             }
+             if (earliestDate && latestDate) {
+-                if (new Date(startDate) < earliestDate || new Date(endDate) > latestDate) {
++                if (startDate < earliestDate || endDate > latestDate) {
+                     deleteError.textContent = 'Selected dates are outside the available data range.';
+                     return;
+                 }
