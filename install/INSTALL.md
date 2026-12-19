@@ -1,35 +1,35 @@
-# WA RM-HM-01 — Home authentication controls and initialization
+# WA RM-UI-01 — Login KMLI appearance and Ancestor MENU
 December 19, 2026 | reviseMore | Step B
 
-## Manifest
-| WA-relative path | Action |
+## Installation manifest
+| WA-relative destination | Action |
 |---|---|
-| httpdocs/home.html | REPLACE (complete file) |
+| httpdocs/login.html | REPLACE (complete file) |
+| httpdocs/FTAncestor.html | REPLACE (complete file) |
 
-Authoritative WonderfulAppsRender Google Drive file ID 1dFZhuSrQMrJnS9LZBRXsSqkbpb9-dxt6, last modified 2026-12-08T22:52:21.200Z.
-Original SHA-256: ea62c6a72933ee185f0df630e861b4b575f82ae9aa551989d83f9a67eebce81f
-Replacement SHA-256: 436ab3caa3dc1bb8f9bfdf427bd5729c312e0236e1fec1a5230d98ad61c11bd5
+| File | Original SHA-256 | Replacement SHA-256 |
+|---|---|---|
+| login.html | 3620f0197fb4346239ea531e8065a174586933dd5293bb1657b29565b676b524 | 1c1142ede83f97f5800a7d85f3133ec15f8f296de4a4e26309161bc0c0f2ac7a |
+| FTAncestor.html | f808fda97ad993a0f6584ef772b31ead9bc091c27f088cf1ecbed6a13a66c19d | 6e5a9e4e6b573ab94cf6ecbc67473ba7362b6a569c87c0f9373c57693690d7b7 |
 
-Only the listed source file is operational. install/ and change/ contain installation and verification evidence, not public web assets. No other source file or database change.
+Only listed operational files belong in httpdocs. install/ and change/ are delivery evidence, not public web assets. track.html, routes/track.js, dependencies and all other operational files excluded.
 
-## Step C — manual review and installation
-1. Extract ZIP to a separate temporary directory. Review change/home.html.diff, change/home.html.verification.md and change/test_evidence.md.
-2. In C:\AppProjectwDB\WonderfulAppsRender, confirm branch reviseMore and inspect git status without discarding changes. Prior independently verified synchronized checkpoint 3213d6e. Verify the local original hash:
+## Step C — owner review, install, synchronize
+1. Extract ZIP into a separate temporary directory; review both .diff and .verification.md files and change/test_evidence.md. change/SHA256SUMS.txt covers all package members except itself.
+2. Confirm local branch reviseMore at synchronized checkpoint 48a8c8a (or understood later work); inspect git status without discarding unrelated changes. From C:\AppProjectwDB\WonderfulAppsRender check existing files:
    ```powershell
-   Get-FileHash .\httpdocs\home.html -Algorithm SHA256
+   Get-FileHash .\httpdocs\login.html, .\httpdocs\FTAncestor.html -Algorithm SHA256
    ```
-   Stop if it differs from above. Back up the original outside httpdocs, verify its original hash and preserve it for rollback.
-3. Copy only the extracted complete httpdocs/home.html over its same relative destination. Confirm the replacement hash.
-4. Owner manually synchronizes the replacement to the authoritative WonderfulAppsRender Drive copy. Confirm local and Drive bytes. Do not install in production.
-5. No commit/push, merge, deployment or database mutation is authorized by delivery alone.
+   Stop on any mismatch; back up originals outside httpdocs and verify their original hashes. Preserve owner backups for rollback.
+3. Manually copy the two extracted files into the same relative httpdocs destinations. Verify replacement hashes with same command.
+4. Owner manually synchronizes replacements to authoritative WonderfulAppsRender Google Drive. Confirm local and Drive bytes. Do not install in production.
+5. Notify when installation/synchronization complete. Commit/sync only after Step D acceptance; merges/deployments separately authorized.
 
-## Step D — controlled local acceptance; combine related tests
-Use the local development server and authorized test database/account, preferably the same browser/network for comparison. Open Developer Tools Console and Network, clear previous entries and optionally preserve log across navigation.
-- Signed-out Home: Login and Create Account visible; Logout and Change Password absent; Not Logged In. Click a restricted app, Subscription, Notifications: Login Required; popup button says Create Account; body wording for application popup uses Create Account. Confirm Close and the two links go to login.html/register.html without actually creating an account unless authorized separately.
-- Log in with a test account; Login/Create Account absent, Change Password/Logout displayed, username correct, KMLI label only if verified remembered session. Entitled buttons usable after successful subscription check, unavailable ones retain disabled state and title. Non-admin/admin behavior unchanged; for admin only the verified server response grants admin control. Check existing info/modal behavior if relevant.
-- Navigate from an entitled page (e.g., Weights) back Home. Verify earlier identity and eventual application buttons. In Network look for one GET /users/session-status for ordinary valid-token restore (rather than two issued by original Home), one /subscriptions/status, one /users/is-admin. Refresh path can correctly require a separate follow-up status request. Timing depends on server/network and PWA; note actual observed duration and whether improvement is acceptable. The user declined a new pending message; transient disabled application state can still occur during mandatory verification.
-- Logout: confirm correct alert and signed-out buttons after return. If requested/needed, exercise expired remembered or ordinary session and offline recovery in isolated test setup; ensure no stale authorization. No staging/production tests, no wholesale rerun of accepted previous tests.
-- Report observations including unexpected console errors and request counts. Commit/synchronize only after owner acceptance; merges/deployments separately authorized.
+## Step D — targeted local acceptance (after installation)
+Use the local development server, an authorized test account and a permitted existing Family Tree record; no database writes or changes to production. Ensure current source is served (local browser reload; inspect installed file hash if stale). Open Console/Network and clear old entries; preserve log as useful.
+- Open login.html while signed out. Confirm bright yellow behind the checkbox/label only, bold black KMLI text, ordinary form appearance unchanged, no visual overlap or clipping. Check native default unchecked and click label on/off. Check narrow viewport if convenient, not a repeat of deferred physical iPhone testing. Confirm the checkbox remains usable by keyboard (Tab and Space). Leave unchecked for ordinary test login, or choose the desired KMLI state based on test-account needs. Complete ordinary authorized login/verification only as necessary to reach Family Tree; no new account or security change required. Both values already verified in isolated Step B source execution; do not repeat full persistent-session testing without a regression reason.
+- In one signed-in session open an existing person's Ancestor Tree. Confirm BACK and MENU labels, normal visible tree, and click MENU to reach FamilyTree2.html. If needed, navigate back into the ancestor tree to confirm BACK works from existing navigation history. No Person creation, modification or deletion.
+- Report actual appearance, navigation and unexpected Console errors. After acceptance, owner commits/synchronizes. No production/main merge or deployment authorized.
 
 ## Rollback
-Manually restore original backup to httpdocs/home.html, synchronize exact original bytes to authoritative Drive, verify original checksum and reload online. Do not discard unrelated project changes. No DB rollback needed.
+Manually restore exact original backups to both httpdocs destinations (or just the affected file if instructed), verify original hashes and synchronize restored bytes to authoritative Drive. Reload local page. Do not discard unrelated working changes. No database rollback required.

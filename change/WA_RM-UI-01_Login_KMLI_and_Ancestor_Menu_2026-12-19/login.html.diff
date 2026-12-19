@@ -1,0 +1,11 @@
+--- a/httpdocs/login.html
++++ b/httpdocs/login.html
+@@ -58,7 +58,7 @@
+             width: auto;
+         }
+         .login-options { margin: 12px 0; text-align: left; font-size: 14px; }
+-        .login-options label { cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
++        .login-options label { cursor: pointer; display: inline-flex; align-items: center; gap: 7px; background-color: #FFFF00; color: #000000; font-weight: bold; }
+         .login-options input { width: auto; margin: 0; }
+         .forgot-link { display: block; margin: 4px 0 14px; font-size: 14px; text-align: center; }
+         .error-message {
