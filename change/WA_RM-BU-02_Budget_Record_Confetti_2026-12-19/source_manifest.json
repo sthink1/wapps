@@ -1,0 +1,58 @@
+[
+  {
+    "file": "httpdocs/BcardForm.html",
+    "original_sha256": "ebfc77e43e890584ddfaf55da2f3bd66f788ce8f7743c6d2e5d18710dac32a78",
+    "final_sha256": "407dbd766d90ce0ea5ebf6680ea3bf7f0cf844fe38bb9f95ca829e9f156ed9c4",
+    "original_bytes": 26644,
+    "final_bytes": 27521,
+    "changes": 5
+  },
+  {
+    "file": "httpdocs/BestimateAllowanceForm.html",
+    "original_sha256": "81bf3b1b536a884fe5a6ab8b2fe5980c3bc379e46ca1b241f6a55f28bb064cda",
+    "final_sha256": "774a4d77da0ba3a8b7beecb1824f9789250c6501cfe838cf0ed472d7ec2b0eba",
+    "original_bytes": 47061,
+    "final_bytes": 47938,
+    "changes": 5
+  },
+  {
+    "file": "httpdocs/BinForm.html",
+    "original_sha256": "bf0c390a4283a35996b631e90e3fca8219c3c720723431f854e72b953534f2ad",
+    "final_sha256": "a97e90e6a9b0a46192b94e6b94b32877909ac78f8ed99dbe704b656134d26f34",
+    "original_bytes": 54189,
+    "final_bytes": 55066,
+    "changes": 5
+  },
+  {
+    "file": "httpdocs/BleaseRentForm.html",
+    "original_sha256": "5cce86f4a6a68474ef4990af994d7599e070b9a1c23cab3f0a4280f253489d1c",
+    "final_sha256": "93a688f19501829b399a93826793c0871a1b35aad4a511a305e6cb316f6f4739",
+    "original_bytes": 43861,
+    "final_bytes": 44738,
+    "changes": 5
+  },
+  {
+    "file": "httpdocs/BloanForm.html",
+    "original_sha256": "4a2a209d0f2ae601f376f4445f6536eee065222765959b185b753f58fe536833",
+    "final_sha256": "390119631c7bbc56b3ae0ebbdda4e2f1ccddffe54871e2b7b8af10d1d8d922fa",
+    "original_bytes": 44882,
+    "final_bytes": 45759,
+    "changes": 5
+  },
+  {
+    "file": "httpdocs/BoutForm.html",
+    "original_sha256": "b5a9b48b6d002238e94df76c2982971bed0d900fe580e62ced0b023ac00bbc19",
+    "final_sha256": "80701dbe6d60d0c2bd48052e68e4e615ae5a9e11b9cf5a366907ae11ec977ac3",
+    "original_bytes": 54307,
+    "final_bytes": 55184,
+    "changes": 5
+  },
+  {
+    "file": "httpdocs/BsubscriptionForm.html",
+    "original_sha256": "61fd78da1d1d9569e7c0e2888b83a2cca081b1fda2962a36334a6474c3a266cc",
+    "final_sha256": "39a9fc9542210a78b7f11a8b89e06d94636f6eddd304690c0442e67a405ef0e2",
+    "original_bytes": 44213,
+    "final_bytes": 45090,
+    "changes": 5
+  }
+]

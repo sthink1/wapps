@@ -1,47 +1,55 @@
-# RM-BU-01 — Budget record confirmations
-December 19, 2026 | reviseMore | Step B
+# INSTALL — RM-BU-02 Budget record-creation confetti
 
-## Manifest — seven complete replacements
-| WA-relative path | Action |
-|---|---|
-| httpdocs/BinForm.html | REPLACE |
-| httpdocs/BoutForm.html | REPLACE |
-| httpdocs/BsubscriptionForm.html | REPLACE |
-| httpdocs/BloanForm.html | REPLACE |
-| httpdocs/BleaseRentForm.html | REPLACE |
-| httpdocs/BestimateAllowanceForm.html | REPLACE |
-| httpdocs/BcardForm.html | REPLACE |
+December 19, 2026 | Approved Step A | Step B candidate | active branch reviseMore @ 4da7fbb
 
-Only the seven httpdocs/ files are operational. change/ and install/ are package evidence and instructions, not public web assets. No changes to budget.html, routes/budget.js or other files.
+Install only in C:\AppProjectwDB\WonderfulAppsRender; subsequently synchronize only My Drive/WonderfulAppsRender. Do not install into production/main. The previous accepted budget confirmation/message layout is preserved. The confetti spray uses existing shared js/confetti.js and pinned canvas-confetti 1.9.3. No DB, dependency package, backend, service worker or shared helper replacement.
 
-## Original and replacement SHA-256
-| File | Original | Replacement |
+## Installation manifest
+
+All seven operational files are REPLACE.
+
+| WA-relative destination | Classification | Exact final SHA-256 |
 |---|---|---|
-| BinForm.html | `bc343a01941a2275e32c5c9f6e69ccc9a02f51370d2fa71bf0884241d48f6f10` | `bf0c390a4283a35996b631e90e3fca8219c3c720723431f854e72b953534f2ad` |
-| BoutForm.html | `7bf40351bf13ca73f1d819c72dd3441b1d76bf74e63f56220eede72287b3b043` | `b5a9b48b6d002238e94df76c2982971bed0d900fe580e62ced0b023ac00bbc19` |
-| BsubscriptionForm.html | `f96ad42c8f1e8c91843ec9bdbb00eb088ba7d85e55deaf917e19e4f11618e6df` | `61fd78da1d1d9569e7c0e2888b83a2cca081b1fda2962a36334a6474c3a266cc` |
-| BloanForm.html | `af53dce2cb90f8b6697c3597b8f3d3129d205ee2db1125fb78ebb4a3e7a8eeda` | `4a2a209d0f2ae601f376f4445f6536eee065222765959b185b753f58fe536833` |
-| BleaseRentForm.html | `8b9a72fc46ea4b172a3477a8a21427a936b84951b9e5b65fb738a21410ccc185` | `5cce86f4a6a68474ef4990af994d7599e070b9a1c23cab3f0a4280f253489d1c` |
-| BestimateAllowanceForm.html | `b7ee5f06001af3f2c3527d5a08c84a6f41bffe38a97ed7466b2ab8183359821e` | `81bf3b1b536a884fe5a6ab8b2fe5980c3bc379e46ca1b241f6a55f28bb064cda` |
-| BcardForm.html | `942179c275cbac3f88485c786ee2da63f7a8542453a39385f2a0e0f4666313db` | `ebfc77e43e890584ddfaf55da2f3bd66f788ce8f7743c6d2e5d18710dac32a78` |
+| `httpdocs/BcardForm.html` | REPLACE | `407dbd766d90ce0ea5ebf6680ea3bf7f0cf844fe38bb9f95ca829e9f156ed9c4` |
+| `httpdocs/BestimateAllowanceForm.html` | REPLACE | `774a4d77da0ba3a8b7beecb1824f9789250c6501cfe838cf0ed472d7ec2b0eba` |
+| `httpdocs/BinForm.html` | REPLACE | `a97e90e6a9b0a46192b94e6b94b32877909ac78f8ed99dbe704b656134d26f34` |
+| `httpdocs/BleaseRentForm.html` | REPLACE | `93a688f19501829b399a93826793c0871a1b35aad4a511a305e6cb316f6f4739` |
+| `httpdocs/BloanForm.html` | REPLACE | `390119631c7bbc56b3ae0ebbdda4e2f1ccddffe54871e2b7b8af10d1d8d922fa` |
+| `httpdocs/BoutForm.html` | REPLACE | `80701dbe6d60d0c2bd48052e68e4e615ae5a9e11b9cf5a366907ae11ec977ac3` |
+| `httpdocs/BsubscriptionForm.html` | REPLACE | `39a9fc9542210a78b7f11a8b89e06d94636f6eddd304690c0442e67a405ef0e2` |
 
-## Step C — local manual installation and synchronization
-1. Extract this ZIP to a separate temporary directory. Review the complete diffs, separated behavior/format diffs, per-file reports and test evidence.
-2. In C:\AppProjectwDB\WonderfulAppsRender verify reviseMore and confirmed checkpoint a5a6ca0 (or understood later work). Inspect git status; do not discard unrelated changes. Verify original checksums with:
-   ```powershell
-   Get-FileHash .\httpdocs\BinForm.html, .\httpdocs\BoutForm.html, .\httpdocs\BsubscriptionForm.html, .\httpdocs\BloanForm.html, .\httpdocs\BleaseRentForm.html, .\httpdocs\BestimateAllowanceForm.html, .\httpdocs\BcardForm.html -Algorithm SHA256
-   ```
-   Stop if any source differs. Back up all seven originals outside httpdocs using the established owner backup procedure; verify backup hashes.
-3. Copy only the seven complete replacement files into their exact httpdocs/ relative destinations. Re-run the hash command and compare with replacement hashes. Do not install in production.
-4. Owner manually synchronizes only the approved replacements to authoritative WonderfulAppsRender Google Drive. Confirm installation and synchronization before Step D. No commit, merge or deployment authorized merely by delivery.
+Baseline: exact authoritative Drive originals, fresh metadata matched to prior accepted package, GitHub 4da7fbb. Original checksums in change/source_manifest.json and per-file verification. Prerequisite existing httpdocs/js/confetti.js (SHA-256 005e0e4fd766dcfde549949a358fb800becab63bb6a43e1c9675010942602541). Ensure no unexpected intervening changes. Keep backups outside both worktrees and especially outside publicly served httpdocs; do not track, sync or deploy _COPY files.
 
-## Step D — controlled local acceptance (proposed, not executed)
-Use authorized local development test account/database and safe synthetic entries. Confirm current source is served on reload; DevTools Console/Network open to catch errors. Use one session, navigate to each of seven forms.
-- Verify layout unchanged: entry form, message area (after Save/New/Delete), Existing Items table and all controls unchanged in location; no unintended blank area.
-- For each form create a distinctly labeled test item; verify type-specific “record created” message stays visible after reset, page scrolls to existing message area, refreshed Existing Items table shows saved item, and one successful POST only. Check desktop and a narrow viewport where practical; do not repeat deferred physical iPhone testing.
-- Select same test row; verify preexisting editing behavior and populated values; update its note or another safe test field. Verify typed “record updated”, scroll, correctly updated row and one PUT. Delete only that test row after confirming; verify typed “record deleted”, scroll, row removed, one DELETE. If you plan to retain temporary test records, record IDs for later authorized cleanup rather than deleting them.
-- If practical, exercise one invalid save with no mutation and confirm applicable validation remains visible; Step B already simulated errors for all forms. No need to induce actual network/service failures or repeat accepted authentication and recurrence tests. Do not touch actual user records, main, staging or production.
-- Report observed outcomes and any console/network errors. Owner commits/synchronizes only after acceptance. Merges and deployment separately authorized.
+## Owner-controlled installation
+
+1. Extract ZIP to a temporary folder outside both WA worktrees. Review this manifest, diffs and per-file verification.
+2. Check current branch and short HEAD in WonderfulAppsRender, expecting reviseMore / 4da7fbb, clean tracked tree. Confirm original hashes with Get-FileHash -Algorithm SHA256 against source_manifest.json. Stop on any mismatch.
+3. Preserve pre-change copies outside the project, then copy only the seven httpdocs HTML files to corresponding local destinations. Do not overwrite js/confetti.js. Copy/synchronize installed files to active Drive authority; do not modify production.
+4. From the development repository root in PowerShell, verify exact operational checksums:
+
+    Get-FileHash -Algorithm SHA256 'httpdocs/BcardForm.html'
+    Get-FileHash -Algorithm SHA256 'httpdocs/BestimateAllowanceForm.html'
+    Get-FileHash -Algorithm SHA256 'httpdocs/BinForm.html'
+    Get-FileHash -Algorithm SHA256 'httpdocs/BleaseRentForm.html'
+    Get-FileHash -Algorithm SHA256 'httpdocs/BloanForm.html'
+    Get-FileHash -Algorithm SHA256 'httpdocs/BoutForm.html'
+    Get-FileHash -Algorithm SHA256 'httpdocs/BsubscriptionForm.html'
+
+Compare the seven results to manifest. Package evidence in change/ and install/ may be retained per established project practice; do not deploy in httpdocs. SHA256SUMS.txt checks all archive members except itself.
+
+## Step D proposed local acceptance (test DB only)
+
+Use normal local Incognito browser with DevTools Console and Network, test user, confirmed wapps_test_v2. No staging/production actions. Use recognizable synthetic records; do not mutate unrelated existing data. Use a fresh local page load and allow scripts to load.
+- On each of seven pages, add one new valid synthetic record: one POST succeeds; spray from lower left begins only after response; around 1.5 seconds (or after longer refresh), existing type-specific message is scrolled into view at its existing position, table contains the new record. No unintended errors, layout or request changes.
+- On one representative recurrence page (In/Out) and Credit Card, edit that synthetic record and delete it after testing: correct updated/deleted message and table behavior, no confetti, no additional mutation. Other pages may be cleaned up by normal deletion of only created test records, no confetti expected.
+- Check one representative invalid required-field attempt (no POST, no confetti) and one unavailable-confetti fixture, e.g. DevTools block only canvas-confetti script then reload, save a test record; normal message and table still work. Console network-block error expected for intentionally blocked library, not a save handler error. Restore network settings afterwards. No deliberate live backend failure needed.
+- Check no unwanted page layout shifts, mobile-sized viewport if practical, normal initial loading. If unexpected behavior, stop and report exact page and evidence. Sequential tests; note if rapid interactions produce stale message/scroll.
+- Remove only identifiable test records as agreed. Never repeat unrelated accepted tests.
 
 ## Rollback
-Restore the seven verified originals from owner backups at identical relative paths; verify original SHA-256 and manually synchronize. Do not discard unrelated changes. This rolls back source only; test records created during acceptance are not removed by source rollback, so track test record IDs and clean up only under authorized test-data procedure.
+
+If test fails, restore seven protected exact originals to local development destinations, verify original hashes, re-synchronize only active Drive; reload browser. This does not reverse already-successful database creations; remove only the identified synthetic records through the normal test application workflow if authorized. No force reset, Git history rewrite, main merge or deployment. Commit/synchronize only after successful acceptance and owner authorization. Merge and production deployment remain separate decisions; branch retirement only after verified integration and release.
+
+## Verification status
+
+Seven full unified diffs, separate verification reports, structural/functional replay scripts and checksum evidence in change/. Independent isolated checks passed; browser renderer unavailable; actual local visual/scroll acceptance required. See test_evidence.md for exact test outcomes, limitations and unresolved observations.

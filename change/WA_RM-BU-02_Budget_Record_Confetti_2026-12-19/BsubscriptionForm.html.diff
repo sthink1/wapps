@@ -1,0 +1,53 @@
+--- a/httpdocs/BsubscriptionForm.html
++++ b/httpdocs/BsubscriptionForm.html
+@@ -1,5 +1,7 @@
+ <!DOCTYPE html><html lang="en">
+     <head>
++        <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
++        <script src="js/confetti.js"></script>
+         <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.14/purify.min.js"></script>
+         <script src="js/inputSanitizer.js?v=20260914-1"></script>
+         <meta name="color-scheme" content="only light">
+@@ -681,7 +683,18 @@
+             document.querySelectorAll('#recordsBody tr').forEach(x => x.classList.remove('selected'));
+             clearMessage();
+         }
+-        async function finishRecordChange(message) {
++        async function finishRecordChange(message, celebrateCreation = false) {
++            // Celebrate only a confirmed creation; animation failure must not interrupt the saved result.
++            let celebration;
++            if (celebrateCreation && typeof triggerConfetti === 'function' && typeof confetti === 'function') {
++                try {
++                    triggerConfetti();
++                    celebration = new Promise(resolve => setTimeout(resolve, 1500));
++                }
++                catch (error) {
++                    console.warn('Unable to display creation confetti:', error);
++                }
++            }
+             // A completed mutation must not be reported as failed if its subsequent refresh fails.
+             let recordsLoaded;
+             try {
+@@ -689,11 +702,13 @@
+                 recordsLoaded = await loadRecords(false);
+             }
+             catch (_) {
++                if (celebration) await celebration;
+                 showMessage(message + '. Unable to refresh the page. Reload to review the saved items.', 'error', true);
+                 return;
+             }
+             const warnings = [];
+             if (!recordsLoaded) warnings.push('Unable to refresh the Existing Subscription Items table.');
++            if (celebration) await celebration;
+             showMessage(warnings.length ? message + '. ' + warnings.join(' ') : message, warnings.length ? 'error' : 'success', true);
+         }
+         function payload(){
+@@ -725,7 +740,7 @@
+                     method,
+                     body: JSON.stringify(p)
+                 });
+-                await finishRecordChange(method === 'POST' ? 'Subscription record created' : 'Subscription record updated');
++                await finishRecordChange(method === 'POST' ? 'Subscription record created' : 'Subscription record updated', method === 'POST');
+             }
+             catch(err){
+                 showMessage(err.message, 'error')
