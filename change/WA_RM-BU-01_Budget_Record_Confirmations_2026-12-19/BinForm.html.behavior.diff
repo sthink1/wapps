@@ -1,0 +1,149 @@
+--- a/httpdocs/BinForm.html
++++ b/httpdocs/BinForm.html
+@@ -345,7 +345,7 @@
+                     <button type="button" class="secondary" id="newBtn">New</button>
+                     <button type="button" class="danger" id="deleteBtn" style="display:none;">Delete</button>
+                 </div>
+-                <div id="formMessage" class="message"></div>
++                <div role="status" aria-live="polite" aria-atomic="true"><div id="formMessage" class="message"></div></div>
+             </form>
+         </section>
+ 
+@@ -522,11 +522,14 @@
+ 
+         let selectedId = null;
+ 
+-        function showMessage(text, type='success') {
+-            const el = document.getElementById('formMessage');
+-            el.textContent = text;
+-            el.className = `message show ${type}`;
+-        }
++        function showMessage(text, type = 'success', reveal = false) {
++    const el = document.getElementById('formMessage');
++    el.className = `message show ${type}`;
++    el.textContent = text;
++    if (reveal) {
++        el.scrollIntoView({ block: 'start', behavior: 'auto' });
++    }
++}
+ 
+         function clearMessage() {
+             const el = document.getElementById('formMessage');
+@@ -539,7 +542,7 @@
+             return Math.round(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+         }
+ 
+-        async function loadDescriptions(selectedText='') {
++        async function loadDescriptions(selectedText='', reportError = true) {
+             try {
+                 const rows = await apiFetch('/budget/descriptions?inOrOut=In');
+                 const sel = document.getElementById('description');
+@@ -557,19 +560,22 @@
+                     sel.appendChild(o);
+                 }
+                 sel.value = selectedText || '';
+-            } catch (err) {
+-                showMessage(err.message, 'error');
+-            }
+-        }
+-
+-        async function loadRecords() {
++            
++return true;
++} catch (err) {
++if (reportError) showMessage(err.message, 'error');
++return false;
++}
++        }
++
++        async function loadRecords(reportError = true) {
+             try {
+                 const rows = await apiFetch('/budget/in?status=all');
+                 const body = document.getElementById('recordsBody');
+                 body.innerHTML = '';
+                 if (!rows.length) {
+                     body.innerHTML = '<tr class="empty-row"><td colspan="7">No In items have been entered.</td></tr>';
+-                    return;
++                    return true;
+                 }
+                 rows.forEach(r => {
+                     const tr = document.createElement('tr');
+@@ -585,9 +591,12 @@
+                     tr.addEventListener('click', () => editRecord(r.UserInID, tr));
+                     body.appendChild(tr);
+                 });
+-            } catch (err) {
+-                showMessage(err.message, 'error');
+-            }
++            
++return true;
++} catch (err) {
++if (reportError) showMessage(err.message, 'error');
++return false;
++}
+         }
+ 
+         function roundUpAmount(v){if(v===null||v===undefined)return v;if(v==='')return '';const n=Number(v);return Number.isFinite(n)?Math.ceil(n):v}
+@@ -635,7 +644,7 @@
+             }
+         }
+ 
+-        function resetForm() {
++        function resetForm(reportError = true) {
+             selectedId = null;
+             document.getElementById('entryForm').reset();
+             document.getElementById('active').checked = true;
+@@ -645,9 +654,25 @@
+             document.getElementById('deleteBtn').style.display = 'none';
+             document.getElementById('saveBtn').textContent = 'Save';
+             document.querySelectorAll('#recordsBody tr').forEach(x => x.classList.remove('selected'));
+-            loadDescriptions();
+             clearMessage();
+-        }
++return loadDescriptions('', reportError !== false);
++        }
++async function finishRecordChange(message) {
++    // A completed mutation must not be reported as failed if its subsequent refresh fails.
++    let recordsLoaded;
++    let descriptionsLoaded;
++    try {
++        [descriptionsLoaded, recordsLoaded] = await Promise.all([resetForm(false), loadRecords(false)]);
++    } catch (_) {
++        showMessage(message + '. Unable to refresh the page. Reload to review the saved items.', 'error', true);
++        return;
++    }
++    const warnings = [];
++    if (!recordsLoaded) warnings.push('Unable to refresh the Existing In Items table.');
++    if (!descriptionsLoaded) warnings.push('Unable to refresh descriptions.');
++    showMessage(warnings.length ? message + '. ' + warnings.join(' ') : message, warnings.length ? 'error' : 'success', true);
++}
++
+ 
+         function formPayload() {
+             return {
+@@ -676,10 +701,8 @@
+             try {
+                 const path = selectedId ? `/budget/in/${selectedId}` : '/budget/in';
+                 const method = selectedId ? 'PUT' : 'POST';
+-                const result = await apiFetch(path, { method, body: JSON.stringify(payload) });
+-                showMessage(result.message ? result.message.replace(/\(be\)$/,'') : 'Saved.', 'success');
+-                resetForm();
+-                await loadRecords();
++                await apiFetch(path, { method, body: JSON.stringify(payload) });
++await finishRecordChange(method === 'POST' ? 'In record created' : 'In record updated');
+             } catch (err) {
+                 showMessage(err.message, 'error');
+             }
+@@ -689,10 +712,8 @@
+             if (!selectedId) return;
+             if (!confirm('Delete this In item?')) return;
+             try {
+-                const result = await apiFetch(`/budget/in/${selectedId}`, {method:'DELETE'});
+-                resetForm();
+-                await loadRecords();
+-                showMessage(result.message ? result.message.replace(/\(be\)$/,'') : 'Deleted.', 'success');
++                await apiFetch(`/budget/in/${selectedId}`, {method:'DELETE'});
++await finishRecordChange('In record deleted');
+             } catch (err) {
+                 showMessage(err.message, 'error');
+             }
