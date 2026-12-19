@@ -1,35 +1,35 @@
-# RM-WT-02 — Consolidated Weights Delete modal correction
-December 17, 2026 | reviseMore | Step B delivery
+# WA RM-HM-01 — Home authentication controls and initialization
+December 19, 2026 | reviseMore | Step B
 
 ## Manifest
 | WA-relative path | Action |
 |---|---|
-| httpdocs/Weights.html | REPLACE (complete source; retains accepted newest-first revision RM-WT-01) |
+| httpdocs/home.html | REPLACE (complete file) |
 
-Authoritative file: WonderfulAppsRender Google Drive, httpdocs/Weights.html, ID 1ePlGJnXIRQ5TXQy8uDbroOQrTXMVgU3Z; modified 2026-12-17T19:38:12.304Z.
-Original SHA-256: f3a5a1dd3596fbc550134a9d62035154edf9b5ddd8f2075f2c56aca871a69481
-Replacement SHA-256: 9410c1a5a7f954f42cec2f4b871542319a2454ff9f94064d00f66169d097d2c0
+Authoritative WonderfulAppsRender Google Drive file ID 1dFZhuSrQMrJnS9LZBRXsSqkbpb9-dxt6, last modified 2026-12-08T22:52:21.200Z.
+Original SHA-256: ea62c6a72933ee185f0df630e861b4b575f82ae9aa551989d83f9a67eebce81f
+Replacement SHA-256: 436ab3caa3dc1bb8f9bfdf427bd5729c312e0236e1fec1a5230d98ad61c11bd5
 
-Only operational source is httpdocs/Weights.html. install/ and change/ are delivery material; retain them separately and do not publish them under httpdocs. No new operational files.
+Only the listed source file is operational. install/ and change/ contain installation and verification evidence, not public web assets. No other source file or database change.
 
-## Step C — owner review and manual installation
-1. Unzip into a temporary directory and inspect change/Weights.html.diff, change/Weights.html.verification.md and change/test_evidence.md.
-2. In C:\AppProjectwDB\WonderfulAppsRender verify the branch is reviseMore; inspect git status and preserve all existing changes. Owner-reported synchronized checkpoint 11c7d30 is historical; the current authoritative Drive file is the accepted RM-WT-01 candidate. No claim of independent local Git status/commit verification.
-3. Verify the local existing file, using PowerShell in the project:
+## Step C — manual review and installation
+1. Extract ZIP to a separate temporary directory. Review change/home.html.diff, change/home.html.verification.md and change/test_evidence.md.
+2. In C:\AppProjectwDB\WonderfulAppsRender, confirm branch reviseMore and inspect git status without discarding changes. Prior independently verified synchronized checkpoint 3213d6e. Verify the local original hash:
    ```powershell
-   Get-FileHash .\httpdocs\Weights.html -Algorithm SHA256
+   Get-FileHash .\httpdocs\home.html -Algorithm SHA256
    ```
-   Stop and reconcile if the hash is not the original SHA-256 above. Retain an owner-controlled pre-change copy outside httpdocs, verify its hash and keep it for rollback.
-4. Copy only the complete replacement at the ZIP-relative httpdocs/Weights.html to the same project-relative destination. Recheck the file hash equals the replacement hash above.
-5. Manually synchronize this exact replacement to the active WonderfulAppsRender Google Drive copy. Confirm both match the replacement hash. Do not install in the production worktree.
-6. No GitHub commit/push, merge, deployment or database mutation authorized by this source delivery.
+   Stop if it differs from above. Back up the original outside httpdocs, verify its original hash and preserve it for rollback.
+3. Copy only the extracted complete httpdocs/home.html over its same relative destination. Confirm the replacement hash.
+4. Owner manually synchronizes the replacement to the authoritative WonderfulAppsRender Drive copy. Confirm local and Drive bytes. Do not install in production.
+5. No commit/push, merge, deployment or database mutation is authorized by delivery alone.
 
-## Step D — local acceptance (separate)
-Use the established local development environment, permitted test account and nonproduction test database. No repeat of accepted unrelated tests.
-- Reload Weights online (if stale, verify actual served file/version before taking cache action). Open Developer Tools Console, clear previous errors; click DELETE. Both fields must be blank; no toISOString error; Cancel closes; reopen after setting fields and canceling: both blank and old error cleared.
-- With existing returned weight rows, compare the displayed earliest/latest label. Test missing dates (native browser required-field validation may appear before JS), reversed range, and a range wholly below or above the actual earliest/latest returned record dates. Expect rejection, no DELETE request in Network, no record changed. Screen size/scroll position does not restrict the valid range.
-- To safely test actual deletion, use only a specifically authorized disposable test record/date in the isolated test database. Confirm the chosen range contains no other records before submission. If no safe disposable fixture exists, stop after nonmutating checks and arrange an isolated fixture rather than delete existing records. With authorized fixture: valid inclusive range submits once; success closes modal, refreshes table/chart/label, and leaves newest-first ordering, remaining rows, Incr/Decr and activity groups intact. Check only affected rows; do not do a bulk deletion. Do not test null bounds by deleting real data.
-- Report results and screenshots or console/network observations. Source acceptance/commit and synchronization authorization are separate; production merge/deployment require separate approval.
+## Step D — controlled local acceptance; combine related tests
+Use the local development server and authorized test database/account, preferably the same browser/network for comparison. Open Developer Tools Console and Network, clear previous entries and optionally preserve log across navigation.
+- Signed-out Home: Login and Create Account visible; Logout and Change Password absent; Not Logged In. Click a restricted app, Subscription, Notifications: Login Required; popup button says Create Account; body wording for application popup uses Create Account. Confirm Close and the two links go to login.html/register.html without actually creating an account unless authorized separately.
+- Log in with a test account; Login/Create Account absent, Change Password/Logout displayed, username correct, KMLI label only if verified remembered session. Entitled buttons usable after successful subscription check, unavailable ones retain disabled state and title. Non-admin/admin behavior unchanged; for admin only the verified server response grants admin control. Check existing info/modal behavior if relevant.
+- Navigate from an entitled page (e.g., Weights) back Home. Verify earlier identity and eventual application buttons. In Network look for one GET /users/session-status for ordinary valid-token restore (rather than two issued by original Home), one /subscriptions/status, one /users/is-admin. Refresh path can correctly require a separate follow-up status request. Timing depends on server/network and PWA; note actual observed duration and whether improvement is acceptable. The user declined a new pending message; transient disabled application state can still occur during mandatory verification.
+- Logout: confirm correct alert and signed-out buttons after return. If requested/needed, exercise expired remembered or ordinary session and offline recovery in isolated test setup; ensure no stale authorization. No staging/production tests, no wholesale rerun of accepted previous tests.
+- Report observations including unexpected console errors and request counts. Commit/synchronize only after owner acceptance; merges/deployments separately authorized.
 
 ## Rollback
-Restore the byte-verified RM-WT-01 original file from your backup to httpdocs/Weights.html, manually synchronize that exact file to authoritative Drive, confirm the original checksum and reload online. This preserves the previously accepted newest-first order. This is source rollback only; it cannot restore records deleted during an actual test. No DB changes were performed during Step B.
+Manually restore original backup to httpdocs/home.html, synchronize exact original bytes to authoritative Drive, verify original checksum and reload online. Do not discard unrelated project changes. No DB rollback needed.

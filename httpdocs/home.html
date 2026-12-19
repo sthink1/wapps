@@ -432,10 +432,10 @@
         <h1>Welcome to Wonderful Apps</h1>
 
         <div class="button-group">
-            <a href="login.html"><button>Login</button></a>
-            <a href="register.html"><button>Create Account</button></a>
+            <a id="loginLink" href="login.html" style="display:none"><button>Login</button></a>
+            <a id="createAccountLink" href="register.html" style="display:none"><button>Create Account</button></a>
             <a id="changePasswordLink" href="changePassword.html" style="display:none"><button type="button">Change Password</button></a>
-            <button id="logoutBtn">Logout</button>
+            <button id="logoutBtn" style="display:none" disabled>Logout</button>
         </div>
 
         <div id="userDisplay"></div>
@@ -699,7 +699,7 @@
                     style="display: none;"
                     onclick="redirectToRegister()"
                 >
-                    Go to Register
+                    Create Account
                 </button>
             </div>
         </div>
@@ -792,6 +792,43 @@
                 : window.location.origin;
 
         const appDescriptionCache = new Map();
+        let homeLogoutPending = false;
+
+        // A Home response must still belong to the credential it verified.
+        function isCurrentHomeToken(token) {
+            return !!token && localStorage.getItem('token') === token &&
+                localStorage.getItem('wa_explicit_logout') !== '1';
+        }
+
+        function updateHomeAccountDisplay(sessionUnverified, logoutReady = false) {
+            const token = window.waHomeAuthenticated === true
+                ? localStorage.getItem('token') : null;
+            const userDisplay = document.getElementById('userDisplay');
+            const logoutButton = document.getElementById('logoutBtn');
+
+            document.getElementById('loginLink').style.display = token ? 'none' : '';
+            document.getElementById('createAccountLink').style.display = token ? 'none' : '';
+            document.getElementById('changePasswordLink').style.display = token ? '' : 'none';
+            logoutButton.style.display = token ? '' : 'none';
+            logoutButton.disabled = !token || !logoutReady || homeLogoutPending;
+
+            const decodedToken = token ? getCurrentUser() : null;
+            if (decodedToken) {
+                userDisplay.textContent = `Logged in as: ${decodedToken.username}`;
+                if (window.waHomeKMLI === true) {
+                    const kmliLabel = document.createElement('span');
+                    kmliLabel.textContent = 'with KMLI';
+                    kmliLabel.style.marginLeft = '8px';
+                    kmliLabel.style.fontSize = '0.85em';
+                    kmliLabel.style.opacity = '0.8';
+                    userDisplay.appendChild(kmliLabel);
+                }
+            } else {
+                userDisplay.textContent = sessionUnverified
+                    ? 'Offline — session cannot be verified'
+                    : 'Not Logged In';
+            }
+        }
 
         // Helper function to get current logged-in user.
         function getCurrentUser() {
@@ -840,7 +877,7 @@
         async function isUserAdmin() {
             const token = localStorage.getItem('token');
 
-            if (!window.waHomeAuthenticated || !token) {
+            if (!window.waHomeAuthenticated || !isCurrentHomeToken(token) || homeLogoutPending) {
                 return false;
             }
 
@@ -861,7 +898,9 @@
                 }
 
                 const data = await response.json();
-                return data.isAdmin || false;
+                return window.waHomeAuthenticated === true &&
+                    isCurrentHomeToken(token) && !homeLogoutPending &&
+                    data.isAdmin === true;
             } catch (error) {
                 console.error('Error checking admin status:', error);
                 return false;
@@ -1079,6 +1118,10 @@
                     }
                 );
 
+                if (!isCurrentHomeToken(token)) {
+                    window.waHomeAuthenticated = false;
+                    throw new Error('Session changed during subscription verification.');
+                }
                 if (!response.ok) {
                     if (response.status === 401) {
                         window.waHomeAuthenticated = false;
@@ -1088,6 +1131,10 @@
                 }
 
                 const data = await response.json();
+                if (!isCurrentHomeToken(token)) {
+                    window.waHomeAuthenticated = false;
+                    throw new Error('Session changed during subscription verification.');
+                }
                 const subscription = data.subscription;
 
                 if (
@@ -1207,48 +1254,95 @@
         document.addEventListener(
             'DOMContentLoaded',
             async function() {
-                // A cached Home page can be displayed without its external
-                // authentication module (e.g., an older service worker offline).
-                // Keep all restricted buttons disabled and describe the outage.
+                // A cached Home page may be missing its authentication module.
+                // Keep restricted controls disabled when verification is unavailable.
+                window.waHomeAuthenticated = false;
+                window.waHomeKMLI = false;
                 if (!window.WA?.session?.restore) {
-                    window.waHomeAuthenticated = false;
+                    updateHomeAccountDisplay(true);
                     document.getElementById('userDisplay').textContent =
                         navigator.onLine === false || localStorage.getItem('token')
                             ? 'Offline — session cannot be verified'
                             : 'Session verification unavailable';
                     document.getElementById('subscriptionStatus').textContent =
                         'Application access unavailable while offline';
-                    document.getElementById('changePasswordLink').style.display = 'none';
                     return;
                 }
 
-                const waRestore = await WA.session.restore();
-                // Offline is an unavailable state even when no token exists.
-                // A missing/expired credential is not proof of connectivity.
-                const browserOffline = navigator.onLine === false;
-                const sessionUnverified = browserOffline ||
-                    (!waRestore.authenticated &&
-                     ['network', 'server_error', 'restore_unavailable']
-                         .includes(waRestore.reason));
-                // Trust the server-backed session check, not a decoded stale JWT.
-                window.waHomeAuthenticated = waRestore.authenticated === true;
-                // Only a verified server-side WebSessionT.IsRemembered value may
-                // trigger the KMLI label. Failure to read it never means KMLI.
-                window.waHomeKMLI = false;
+                let waRestore;
+                try {
+                    waRestore = await WA.session.restore();
+                } catch (error) {
+                    console.warn('WA session restoration unavailable.', error);
+                    waRestore = { authenticated: false, reason: 'restore_unavailable' };
+                }
+
+                // Never interpret an outage or a changed credential as a verified login.
+                const confirmedSignedOut = waRestore?.authenticated === false &&
+                    ['explicit_logout', 'login_required'].includes(waRestore.reason);
+                const verifiedToken = waRestore?.authenticated === true
+                    ? waRestore.token : null;
+                let sessionUnverified = navigator.onLine === false ||
+                    (!confirmedSignedOut && !isCurrentHomeToken(verifiedToken));
+
+                window.waHomeAuthenticated = !sessionUnverified &&
+                    isCurrentHomeToken(verifiedToken);
                 if (window.waHomeAuthenticated) {
+                    // A normal restore already returned authenticated session-status metadata.
+                    // A refresh response has only a token; retain the separate status lookup
+                    // for that case, and never infer KMLI from browser storage.
+                    window.waHomeKMLI = waRestore.keepMeLoggedIn === true;
+                }
+
+                // Show account identity as soon as session verification permits it.
+                // Logout is enabled once the action handler is installed below.
+                updateHomeAccountDisplay(sessionUnverified);
+
+                if (window.waHomeAuthenticated &&
+                    typeof waRestore.keepMeLoggedIn !== 'boolean') {
                     try {
                         const sessionInfo = await WA.api.json('/users/session-status', { cache: 'no-store' });
-                        window.waHomeKMLI = sessionInfo.keepMeLoggedIn === true;
+                        if (isCurrentHomeToken(verifiedToken)) {
+                            window.waHomeKMLI = sessionInfo.keepMeLoggedIn === true;
+                        }
                     } catch (_) {
                         // Optional display metadata: never show an unverified KMLI label.
                     }
+                    if (!isCurrentHomeToken(verifiedToken)) {
+                        window.waHomeAuthenticated = false;
+                        sessionUnverified = true;
+                    }
+                    updateHomeAccountDisplay(sessionUnverified);
                 }
-                if (!waRestore.authenticated && waRestore.reason === 'restore_unavailable') console.warn('WA session restoration unavailable.');
-                await loadSubscriptionAccess();
+
+                if (waRestore?.reason === 'restore_unavailable') {
+                    console.warn('WA session restoration unavailable.');
+                }
+                if (!sessionUnverified) {
+                    await loadSubscriptionAccess();
+                }
+                // A subscription 401 or a credential change must not leave a stale identity
+                // or enable any restricted controls under a different session.
+                if (verifiedToken && !isCurrentHomeToken(verifiedToken) &&
+                    window.waHomeAuthenticated) {
+                    window.waHomeAuthenticated = false;
+                    sessionUnverified = true;
+                }
+                if (verifiedToken && !isCurrentHomeToken(verifiedToken) &&
+                    localStorage.getItem('token')) {
+                    sessionUnverified = true;
+                }
                 if (sessionUnverified) {
+                    window.waHomeAuthenticated = false;
+                    window.waHomeKMLI = false;
                     document.getElementById('subscriptionStatus').textContent =
                         'Application access unavailable while offline';
+                    document.querySelectorAll('.restricted-btn').forEach(button => {
+                        button.disabled = true;
+                        button.title = 'Application access could not be verified.';
+                    });
                 }
+                updateHomeAccountDisplay(sessionUnverified);
                 // The Other controls also start disabled until this check completes.
                 // When the browser is online, their existing click handlers
                 // show Login Required for a signed-out visitor.
@@ -1261,8 +1355,7 @@
                 // The click handler checks server-verified authentication before
                 // any navigation. Only confirmed signed-out states get this UI;
                 // temporary outages retain the default-disabled safeguards.
-                if (!waRestore.authenticated && !sessionUnverified &&
-                    ['explicit_logout', 'login_required'].includes(waRestore.reason)) {
+                if (confirmedSignedOut && !sessionUnverified) {
                     document.querySelectorAll('.restricted-btn').forEach(button => {
                         button.disabled = false;
                         button.removeAttribute('title');
@@ -1308,7 +1401,7 @@
                                 showAccessDeniedModal(
                                     'Login Required',
                                     'You must be logged in to use this application. ' +
-                                    'Please Login. If not registered, please Register first.',
+                                    'Please log in. If you do not have an account, select Create Account.',
                                     true,
                                     true
                                 );
@@ -1369,17 +1462,6 @@
                         }
                     );
 
-                // Show administrator controls only to the administrator.
-                const userIsAdmin = await isUserAdmin();
-
-                if (userIsAdmin) {
-                    document
-                        .querySelectorAll('.admin-only-btn')
-                        .forEach(button => {
-                            button.style.display = 'inline-block';
-                        });
-                }
-
                 // Handler for admin-only buttons.
                 const adminButtons =
                     document.querySelectorAll(
@@ -1394,7 +1476,7 @@
                                 showAccessDeniedModal(
                                     'Login Required',
                                     'You must be logged in to use this application. ' +
-                                    'Please Login. If not registered, please Register first.',
+                                    'Please log in. If you do not have an account, select Create Account.',
                                     true,
                                     true
                                 );
@@ -1413,61 +1495,31 @@
                     );
                 });
 
-                // User display and logout logic.
-                const token =
-                    window.waHomeAuthenticated === true
+                // Logout is available only after verified login and handler installation.
+                const token = window.waHomeAuthenticated === true
                     ? localStorage.getItem('token') : null;
-
-                const userDisplay =
-                    document.getElementById(
-                        'userDisplay'
-                    );
-
-                document.getElementById('changePasswordLink').style.display = token ? '' : 'none';
                 if (token) {
-                    const decodedToken =
-                        getCurrentUser();
-
-                    if (decodedToken) {
-                        userDisplay.textContent =
-                            `Logged in as: ${decodedToken.username}`;
-                        if (window.waHomeKMLI === true) {
-                            const kmliLabel = document.createElement('span');
-                            kmliLabel.textContent = 'with KMLI';
-                            kmliLabel.style.marginLeft = '8px';
-                            kmliLabel.style.fontSize = '0.85em';
-                            kmliLabel.style.opacity = '0.8';
-                            userDisplay.appendChild(kmliLabel);
+                    document.getElementById('logoutBtn').addEventListener(
+                        'click',
+                        async () => {
+                            const button = document.getElementById('logoutBtn');
+                            homeLogoutPending = true;
+                            button.disabled = true;
+                            try {
+                                const result = await WA.session.logout();
+                                if (result.serverRevoked) {
+                                    alert('You have been logged out.');
+                                } else {
+                                    alert('Signed out of this browser. Server logout could not be confirmed.');
+                                }
+                                window.location.href = 'home.html';
+                            } finally {
+                                homeLogoutPending = false;
+                                button.disabled = false;
+                            }
                         }
-                    } else {
-                        userDisplay.textContent =
-                            'Not Logged In';
-                    }
-
-                    document
-                        .getElementById('logoutBtn')
-                        .addEventListener(
-                            'click',
-                            async () => {
-    const button = document.getElementById('logoutBtn');
-    button.disabled = true;
-    try {
-        const result = await WA.session.logout();
-        if (result.serverRevoked) {
-            alert('You have been logged out.');
-        } else {
-            alert('Signed out of this browser. Server logout could not be confirmed.');
-        }
-        window.location.href = 'home.html';
-    } finally {
-        button.disabled = false;
-    }
-}
-                        );
-                } else {
-                    userDisplay.textContent = sessionUnverified
-                        ? 'Offline — session cannot be verified'
-                        : 'Not Logged In';
+                    );
+                    updateHomeAccountDisplay(sessionUnverified, true);
                 }
 
                 // Track page view.
@@ -1584,6 +1636,17 @@
                             }
                         }
                     );
+                }
+
+                // Administrator verification must not delay ordinary Home controls.
+                const userIsAdmin = await isUserAdmin();
+
+                if (userIsAdmin) {
+                    document
+                        .querySelectorAll('.admin-only-btn')
+                        .forEach(button => {
+                            button.style.display = 'inline-block';
+                        });
                 }
             }
         );
