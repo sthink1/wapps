@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="only light">
+    <meta name="referrer" content="no-referrer">
+    <title>ETF Services</title>
+    <link rel="stylesheet" href="css/wa-buttons.css">
+    <style>
+        :root {
+            color-scheme: only light;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: #24303a;
+            background: #f4f4f4;
+        }
+
+        main {
+            max-width: 620px;
+            margin: 20px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px #0002;
+        }
+
+        header {
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0 0 14px;
+        }
+
+        .app-description {
+            box-sizing: border-box;
+            background-color: #ffffff;
+            border: 3px solid #a66a00;
+            border-radius: 7px;
+            color: #654500;
+            font-weight: 700;
+            line-height: 1.4;
+            text-align: center;
+            padding: 14px 16px;
+            margin: 0 auto 14px;
+            max-width: 100%;
+        }
+
+        .provider {
+            margin: 16px 0;
+            border: 1px solid #b9c8d5;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .provider-heading {
+            padding: 12px 16px;
+            background: #cde8ff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+
+        .provider-body {
+            padding: 16px;
+        }
+
+        .plan {
+            font-weight: bold;
+            color: #215b27;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            font: inherit;
+            border: 1px solid #8b9aa5;
+            border-radius: 4px;
+        }
+
+        button {
+            background: #4caf50;
+            color: white;
+            border: 0;
+            padding: 10px 16px;
+            font-size: 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        button:focus-visible, a:focus-visible, input:focus-visible {
+            outline: 3px solid #1757a3;
+            outline-offset: 3px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .status {
+            min-height: 1.4em;
+            margin: 12px 0 0;
+            font-weight: bold;
+        }
+
+        .status[data-state="success"] {
+            color: #216b31;
+        }
+
+        .status[data-state="error"] {
+            color: #a02222;
+        }
+
+        .setup-instructions {
+            display: inline-block;
+            width: auto;
+            max-width: 100%;
+            margin: 0;
+            padding: 2px 6px;
+            border: 1px solid #888;
+            border-radius: 0;
+            background: black;
+            color: white;
+            font-size: .9rem;
+        }
+
+        #serviceMessage {
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        dialog {
+            width: min(540px, calc(100% - 32px));
+            max-height: 85vh;
+            padding: 22px;
+            border: 1px solid #8596a6;
+            border-radius: 8px;
+            color: #24303a;
+        }
+
+        dialog::backdrop {
+            background: #0008;
+        }
+
+        dialog li {
+            margin: 12px 0;
+            line-height: 1.5;
+        }
+
+        footer {
+            padding: 12px 8px;
+            text-align: center;
+            background: lightgray;
+            font-size: .85rem;
+        }
+
+        @media (max-width: 650px) {
+            main {
+                margin: 0;
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body class="wa-raised-buttons">
+    <main>
+        <header>
+            <h1>ETF Services</h1>
+            <button id="etfMenu" type="button">ETF Menu</button>
+        </header>
+        <div class="app-description">
+            <p>ETF Investing obtains financial information from independent data providers. To use these features, establish your own accounts with the providers and obtain personal API keys.</p>
+            <p>These providers offer free accounts. Using your personal API keys enables Wonderful Apps to make ETF Investing available as part of its low-cost Premium membership.</p>
+            <p>Free accounts have strict limits. ETF Investing is designed to work within these limits for normal investment research and management.</p>
+            <p>If your activities are more closely associated with trading securities, you may subscribe directly to the providers' paid services for higher limits or additional data.</p>
+        </div>
+        <p id="sessionStatus" role="status">Checking your WA session…</p>
+        <p id="readiness" role="status"></p>
+        <div id="providers"></div>
+    </main>
+
+    <dialog id="tiingoDialog" aria-labelledby="tiingoDialogTitle">
+        <h2 id="tiingoDialogTitle">Tiingo — Setup Account Instructions</h2>
+        <ol>
+            <li>Open <a href="https://www.tiingo.com/" target="_blank" rel="noopener noreferrer">https://www.tiingo.com/</a>.</li>
+            <li>Select <strong>Start Free Account</strong> (or sign in if you already have an account).</li>
+            <li>Set up your own account, verify your email address if prompted, and review the provider terms.</li>
+            <li>Select <strong>Take Me to My Documentation</strong>.</li>
+            <li>Go to <strong>1.1.2 Authentication</strong>.</li>
+            <li>Copy <strong>Your API Token</strong>. Do not share your Tiingo password.</li>
+            <li>Return to WA, close these instructions, paste your key into the masked field, and select Verify &amp; Save (or Verify &amp; Replace if a key is already saved). Keep your key private.</li>
+        </ol>
+        <form method="dialog">
+            <button type="submit" autofocus>Close</button>
+        </form>
+    </dialog>
+
+    <dialog id="finnhubDialog" aria-labelledby="finnhubDialogTitle">
+        <h2 id="finnhubDialogTitle">Finnhub — Setup Account Instructions</h2>
+        <ol>
+            <li>Open <a href="https://finnhub.io/" target="_blank" rel="noopener noreferrer">https://finnhub.io/</a>.</li>
+            <li>Select <strong>Register</strong> (or sign in if you already have an account).</li>
+            <li>Set up your free account and review the provider terms.</li>
+            <li>Copy your <strong>API key</strong>.</li>
+            <li>Return to WA, close these instructions, paste your key into the masked field, and select Verify &amp; Save (or Verify &amp; Replace if a key is already saved). Keep your key private.</li>
+        </ol>
+        <form method="dialog">
+            <button type="submit" autofocus>Close</button>
+        </form>
+    </dialog>
+
+    <dialog id="massiveDialog" aria-labelledby="massiveDialogTitle">
+        <h2 id="massiveDialogTitle">Massive — Setup Account Instructions</h2>
+        <ol>
+            <li>Open <a href="https://massive.com/" target="_blank" rel="noopener noreferrer">https://massive.com/</a>.</li>
+            <li>Select <strong>Create Account</strong> (or sign in if you already have an account).</li>
+            <li>Set up your free Stocks Basic account and review the provider terms.</li>
+            <li>Go to the <strong>Keys</strong> section.</li>
+            <li>Copy your <strong>Key</strong>.</li>
+            <li>Return to WA, close these instructions, paste your key into the masked field, and select Verify &amp; Save (or Verify &amp; Replace if a key is already saved). Keep your key private.</li>
+        </ol>
+        <form method="dialog">
+            <button type="submit" autofocus>Close</button>
+        </form>
+    </dialog>
+
+    <dialog id="serviceResultDialog" aria-labelledby="serviceResultTitle" aria-describedby="serviceMessage">
+        <h2 id="serviceResultTitle">ETF Services</h2>
+        <p id="serviceMessage" role="status" aria-live="polite"></p>
+        <form method="dialog">
+            <button type="submit" autofocus>Close</button>
+        </form>
+    </dialog>
+
+    <footer>Copyright © 2026 Wonderful Apps Company - All Rights Reserved</footer>
+    <script src="js/waPlatform.js"></script>
+    <script src="js/etfService.js"></script>
+</body>
+</html>

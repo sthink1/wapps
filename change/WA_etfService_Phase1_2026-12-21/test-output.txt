@@ -1,0 +1,16 @@
+PASS valid key, fixed endpoint/header, no leakage
+PASS origin and native denied without upstream request
+PASS bad body, extra properties, long key, CRLF, content type denied
+PASS rate bound, per-user isolation and expiry
+PASS concurrent requests for same user blocked
+PASS provider rejects key
+PASS provider rate limited
+PASS provider outage
+PASS malformed success
+PASS wrong success body
+PASS oversized success body
+PASS network error sanitized
+PASS actual server mount order and existing ETF usage preserved
+PASS frontend controller handlers with simulated DOM and WA session
+Browser test NOT RUN: supply WA_PLATFORM_TEST_FILE.
+14 grouped checks passed

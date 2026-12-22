@@ -1,0 +1,40 @@
+--- a/httpdocs/subscription.html
++++ b/httpdocs/subscription.html
+@@ -311,6 +311,7 @@
+                     <li>Weigh In</li>
+                     <li>Interest Earned</li>
+                     <li>My Money My Budget</li>
++                    <li>ETF Investing</li>
+                 </ul>
+             </div>
+ 
+@@ -326,9 +327,7 @@
+                 <h3>Diamond</h3>
+                 <ul>
+                     <li>Everything in Platinum</li>
+-                    <li>ETF Investing</li>
+                 </ul>
+-                <p><strong>Diamond / ETF Investing is not available during development.</strong></p>
+             </div>
+         </section>
+ 
+@@ -377,6 +376,7 @@
+                     <li>Weigh In</li>
+                     <li>Interest Earned</li>
+                     <li>My Money My Budget</li>
++                    <li>ETF Investing</li>
+                 </ul>
+                 <p>
+                     Premium includes Standard. A monthly Premium fee is charged only for a month in
+@@ -407,10 +407,7 @@
+                     <strong>Fee:</strong> $[x.xx] per month when one or more Diamond applications are
+                     used during that month.
+                 </p>
+-                <p><strong>Diamond applications:</strong></p>
+-                <ul>
+-                    <li>ETF Investing</li>
+-                </ul>
++                <p>Diamond includes all applications in the preceding membership levels.</p>
+                 <p>
+                     Diamond includes Standard, Premium, and Platinum. If applications from more than one
+                     subscription level are used during the same month, only one monthly subscription fee

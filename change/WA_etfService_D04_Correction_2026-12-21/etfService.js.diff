@@ -1,0 +1,21 @@
+--- a/routes/etfService.js
++++ b/routes/etfService.js
+@@ -94,6 +94,7 @@
+                 method: 'GET',
+                 headers: {
+                     Accept: 'application/json',
++                    'Content-Type': 'application/json',
+                     Authorization: 'Token ' + key
+                 },
+                 redirect: 'error',
+@@ -111,6 +112,10 @@
+                 return reply(502, 'PROVIDER_UNAVAILABLE', 'Tiingo verification is temporarily unavailable.');
+             }
+             const data = await readSmallJson(response);
++            // Tiingo reports invalid tokens in a successful HTTP response.
++            if (data?.message === 'Auth Token was not correct') {
++                return reply(422, 'TOKEN_REJECTED', 'Tiingo did not accept this API token.');
++            }
+             if (!data || data.message !== 'You successfully sent a request') {
+                 return reply(502, 'PROVIDER_UNAVAILABLE', 'Tiingo verification is temporarily unavailable.');
+             }

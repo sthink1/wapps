@@ -231,7 +231,7 @@ let inventorySymbols = new Set();
 // purchases and sales; no separate inventory record is stored.
 async function loadInventorySymbols() {
   try {
-    const result = await fetchWithAuth('/etf/activity/inventory');
+    const result = await fetchWithAuth('/etf/activity/inventory-symbols');
     const rows = Array.isArray(result.data) ? result.data : [];
     inventorySymbols = new Set(
       rows

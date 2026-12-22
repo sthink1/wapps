@@ -19,6 +19,7 @@ const userRoutes = require('./routes/users');
 const trackRoutes = require('./routes/track');
 const interestEarnedRoutes = require('./routes/interestEarned');
 const etfRoutes = require('./routes/etf');
+const { createEtfServiceRouter } = require('./routes/etfService');
 const budgetRoutes = require('./routes/budget');
 const familyTreeRoutes = require('./routes/familyTree');
 const ftPrivacy = require('./routes/ftPrivacy');
@@ -202,7 +203,16 @@ app.use('/familytree/privacy', authenticateToken, requireAppAccess('family_tree'
 // Full Family Tree stays protected by existing auth and subscription access.
 app.use('/familytree', authenticateToken, requireAppAccess('family_tree'), usageActivity('family_tree'), ftPrivacy.protection, familyTreeRoutes);
 
-app.use('/etf', authenticateToken, requireAppAccess('etf_investing'), usageActivity('etf_investing'), etfRoutes);
+// Personal token checks must not create provider-usage analytics or record-create counts.
+app.use('/etf/services', authenticateToken, requireAppAccess('etf_investing'),
+  createEtfServiceRouter({ publicOrigin: stage6Env.current.publicOrigin, invalidate: etfRoutes.invalidateComparison }));
+
+// Keep WA record/app usage accounting, not provider-specific proxy analytics.
+const etfUsageActivity = usageActivity('etf_investing');
+app.use('/etf', authenticateToken, requireAppAccess('etf_investing'), (req, res, next) => {
+  if (req.method === 'GET' && ['/finnhub-quote', '/tiingo-proxy', '/polygon-proxy'].includes(req.path)) return next();
+  return etfUsageActivity(req, res, next);
+}, etfRoutes);
 
 // Property Info is currently classified as Standard/local-low-cost.
 // Keep its existing geocode route behavior unchanged until its external cost model is finalized.

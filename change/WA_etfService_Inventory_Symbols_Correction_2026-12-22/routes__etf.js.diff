@@ -1,0 +1,43 @@
+--- a/routes/etf.js
++++ b/routes/etf.js
+@@ -888,6 +888,40 @@
+ );
+ 
+ // ────────────────────────────────────────────────
++// GET /etf/activity/inventory-symbols
++// Database-only holdings used for comparison highlighting; no provider prices.
++router.get('/activity/inventory-symbols', auth, async (req, res) => {
++  const userId = req.user.userId;
++  try {
++    await withTransaction(async (connection) => {
++      const [rows] = await connection.query(
++        `SELECT DISTINCT held.symbol
++         FROM (
++           SELECT s.symbol
++           FROM etfActivityT a
++           JOIN etfSymbolT s
++             ON s.etfSymbolID = a.etfSymbolID AND s.UserID = a.UserID
++           JOIN etfCategoryT c
++             ON c.etfCategoryID = a.etfCategoryID AND c.UserID = a.UserID
++           WHERE a.UserID = ?
++           GROUP BY s.etfSymbolID, c.etfCategoryID, s.symbol
++           HAVING (
++             COALESCE(SUM(CASE WHEN a.TransactionType = 'BUY' THEN a.Shares ELSE 0 END), 0)
++             - COALESCE(SUM(CASE WHEN a.TransactionType = 'SELL' THEN a.Shares ELSE 0 END), 0)
++           ) > 0
++         ) AS held
++         ORDER BY held.symbol ASC`,
++        [userId]
++      );
++      res.json({ message: "Success", data: rows });
++    });
++  } catch (err) {
++    logger.error('GET /etf/activity/inventory-symbols: [details omitted]');
++    res.status(500).json({ message: "Server error (be)" });
++  }
++});
++
++// ────────────────────────────────────────────────
+ // GET /etf/activity/inventory
+ // Inventory report using average cost method, grouped by category.
+ // Returns current price via Finnhub (trading day) or Tiingo (fallback).

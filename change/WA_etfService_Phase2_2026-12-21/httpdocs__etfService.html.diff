@@ -1,0 +1,115 @@
+--- a/httpdocs/etfService.html
++++ b/httpdocs/etfService.html
+@@ -40,6 +40,20 @@
+             margin: 0 0 14px;
+         }
+ 
++        .app-description {
++            box-sizing: border-box;
++            background-color: #ffffff;
++            border: 3px solid #a66a00;
++            border-radius: 7px;
++            color: #654500;
++            font-weight: 700;
++            line-height: 1.4;
++            text-align: center;
++            padding: 14px 16px;
++            margin: 0 auto 14px;
++            max-width: 100%;
++        }
++
+         .provider {
+             margin: 16px 0;
+             border: 1px solid #b9c8d5;
+@@ -170,51 +184,16 @@
+             <h1>ETF Services</h1>
+             <button id="etfMenu" type="button">ETF Menu</button>
+         </header>
+-        <p class="note">Set up your own free provider account. This development trial tests Tiingo only; no API token or market data is saved.</p>
++        <div class="app-description">
++            <p>ETF Investing obtains financial information from independent data providers. To use these features, establish your own accounts with the providers and obtain personal API keys.</p>
++            <p>These providers offer free accounts. Using your personal API keys enables Wonderful Apps to make ETF Investing available as part of its low-cost Premium membership.</p>
++            <p>Free accounts have strict limits. ETF Investing is designed to work within these limits for normal investment research and management.</p>
++            <p>If your activities are more closely associated with trading securities, you may subscribe directly to the providers' paid services for higher limits or additional data.</p>
++        </div>
+         <p id="sessionStatus" role="status">Checking your WA session…</p>
+-
+-        <section class="provider" aria-labelledby="tiingoTitle">
+-            <div class="provider-heading">
+-                <h2 id="tiingoTitle">Tiingo</h2>
+-                <span class="plan">Free Starter</span>
+-            </div>
+-            <div class="provider-body">
+-                <p>Historical ETF price information</p>
+-                <label for="tiingoKey">Personal API token</label>
+-                <input id="tiingoKey" type="password" autocomplete="off" spellcheck="false"
+-                    autocapitalize="none" maxlength="512" disabled>
+-                <div class="actions">
+-                    <button type="button" data-setup="tiingo">Set Up Service</button>
+-                    <button id="testTiingo" type="button" disabled>Test Connection</button>
+-                </div>
+-                <p id="tiingoStatus" class="status" role="status" aria-live="polite">Not connected</p>
+-                <p class="note">Data provider: Tiingo. A successful test verifies only this token for the current page.</p>
+-            </div>
+-        </section>
+-
+-        <section class="provider" aria-labelledby="finnhubTitle">
+-            <div class="provider-heading">
+-                <h2 id="finnhubTitle">Finnhub</h2>
+-                <span class="plan">Free individual plan</span>
+-            </div>
+-            <div class="provider-body">
+-                <p>Current ETF prices</p>
+-                <button type="button" data-setup="finnhub">Set Up Service</button>
+-                <p class="note">Connection testing is deferred to a later phase.</p>
+-            </div>
+-        </section>
+-
+-        <section class="provider" aria-labelledby="massiveTitle">
+-            <div class="provider-heading">
+-                <h2 id="massiveTitle">Massive</h2>
+-                <span class="plan">Free Stocks Basic</span>
+-            </div>
+-            <div class="provider-body">
+-                <p>ETF reference and historical data</p>
+-                <button type="button" data-setup="massive">Set Up Service</button>
+-                <p class="note">Connection testing is deferred to a later phase.</p>
+-            </div>
+-        </section>
++        <p id="readiness" role="status"></p>
++        <div id="providers"></div>
++        <p id="serviceMessage" role="status" aria-live="polite"></p>
+     </main>
+ 
+     <dialog id="tiingoDialog" aria-labelledby="tiingoDialogTitle">
+@@ -223,10 +202,10 @@
+             <li>Open <a href="https://api.tiingo.com" target="_blank" rel="noopener noreferrer">Tiingo</a>.
+                 Select Sign-up, or log in if you already have a personal account.</li>
+             <li>Register directly with Tiingo and verify your email address. Review the personal-use terms.</li>
+-            <li>Log in to Tiingo and open the <a href="https://api.tiingo.com/account/token"
++            <li>Log in to Tiingo and open the <a href="https://api.tiingo.com/account/api/token"
+                 target="_blank" rel="noopener noreferrer">API Token page</a>.</li>
+             <li>Copy your personal API token. Do not share your Tiingo password.</li>
+-            <li>Return here, close this window, paste the token in the masked field, and select Test Connection.</li>
++            <li>Return here, close this window, paste the token in the masked field, and select Verify &amp; Save.</li>
+         </ol>
+         <form method="dialog">
+             <button type="submit" autofocus>Close</button>
+@@ -239,7 +218,7 @@
+             <li>Open <a href="https://finnhub.io/register" target="_blank" rel="noopener noreferrer">Finnhub registration</a>.</li>
+             <li>Register for a personal account if eligible and review the provider terms.</li>
+             <li>Log in and locate your API key on the Finnhub dashboard.</li>
+-            <li>Keep your key private. WA will enable connection testing in a later phase.</li>
++            <li>Keep your key private. Return here, paste your key in the masked field and select Verify &amp; Save.</li>
+         </ol>
+         <form method="dialog">
+             <button type="submit" autofocus>Close</button>
+@@ -253,7 +232,7 @@
+                 target="_blank" rel="noopener noreferrer">Massive Stocks plans</a>.</li>
+             <li>Select Stocks Basic, register an individual account and review applicable subscriber terms.</li>
+             <li>Log in and locate your API key in the Massive dashboard.</li>
+-            <li>Keep your key private. WA will enable connection testing in a later phase.</li>
++            <li>Keep your key private. Return here, paste your key in the masked field and select Verify &amp; Save.</li>
+         </ol>
+         <form method="dialog">
+             <button type="submit" autofocus>Close</button>

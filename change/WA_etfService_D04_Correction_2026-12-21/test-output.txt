@@ -1,0 +1,19 @@
+PASS — documented success, exact fixed URL and headers, no secret disclosure
+PASS — wrong origin and native client rejected before upstream call
+PASS — input boundary, extra fields and non-JSON rejection preserved
+PASS — rate bounds, expiry and per-user isolation preserved
+PASS — concurrent same-user attempts rejected
+PASS — observed HTTP 200 incorrect-token response
+PASS — observed HTTP 200 missing-content-type response
+PASS — unexpected success-looking message fails closed
+PASS — provider 400
+PASS — provider 401
+PASS — provider 403
+PASS — provider 429
+PASS — provider 503
+PASS — unknown HTTP 200 response
+PASS — non-JSON response
+PASS — oversize JSON response
+PASS — null response
+PASS — network or redirect exception
+18 grouped checks passed.

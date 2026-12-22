@@ -1,0 +1,107 @@
+--- a/httpdocs/etfService.html
++++ b/httpdocs/etfService.html
+@@ -140,9 +140,22 @@
+             color: #a02222;
+         }
+ 
+-        .note {
++        .setup-instructions {
++            display: inline-block;
++            width: auto;
++            max-width: 100%;
++            margin: 0;
++            padding: 2px 6px;
++            border: 1px solid #888;
++            border-radius: 0;
++            background: black;
++            color: white;
+             font-size: .9rem;
+-            line-height: 1.4;
++        }
++
++        #serviceMessage {
++            line-height: 1.5;
++            overflow-wrap: anywhere;
+         }
+ 
+         dialog {
+@@ -193,19 +206,18 @@
+         <p id="sessionStatus" role="status">Checking your WA session…</p>
+         <p id="readiness" role="status"></p>
+         <div id="providers"></div>
+-        <p id="serviceMessage" role="status" aria-live="polite"></p>
+     </main>
+ 
+     <dialog id="tiingoDialog" aria-labelledby="tiingoDialogTitle">
+-        <h2 id="tiingoDialogTitle">Set Up Tiingo Service</h2>
++        <h2 id="tiingoDialogTitle">Tiingo — Setup Account Instructions</h2>
+         <ol>
+-            <li>Open <a href="https://api.tiingo.com" target="_blank" rel="noopener noreferrer">Tiingo</a>.
+-                Select Sign-up, or log in if you already have a personal account.</li>
+-            <li>Register directly with Tiingo and verify your email address. Review the personal-use terms.</li>
+-            <li>Log in to Tiingo and open the <a href="https://api.tiingo.com/account/api/token"
+-                target="_blank" rel="noopener noreferrer">API Token page</a>.</li>
+-            <li>Copy your personal API token. Do not share your Tiingo password.</li>
+-            <li>Return here, close this window, paste the token in the masked field, and select Verify &amp; Save.</li>
++            <li>Open <a href="https://www.tiingo.com/" target="_blank" rel="noopener noreferrer">https://www.tiingo.com/</a>.</li>
++            <li>Select <strong>Start Free Account</strong> (or sign in if you already have an account).</li>
++            <li>Set up your own account, verify your email address if prompted, and review the provider terms.</li>
++            <li>Select <strong>Take Me to My Documentation</strong>.</li>
++            <li>Go to <strong>1.1.2 Authentication</strong>.</li>
++            <li>Copy <strong>Your API Token</strong>. Do not share your Tiingo password.</li>
++            <li>Return to WA, close these instructions, paste your key into the masked field, and select Verify &amp; Save (or Verify &amp; Replace if a key is already saved). Keep your key private.</li>
+         </ol>
+         <form method="dialog">
+             <button type="submit" autofocus>Close</button>
+@@ -213,12 +225,13 @@
+     </dialog>
+ 
+     <dialog id="finnhubDialog" aria-labelledby="finnhubDialogTitle">
+-        <h2 id="finnhubDialogTitle">Set Up Finnhub Service</h2>
++        <h2 id="finnhubDialogTitle">Finnhub — Setup Account Instructions</h2>
+         <ol>
+-            <li>Open <a href="https://finnhub.io/register" target="_blank" rel="noopener noreferrer">Finnhub registration</a>.</li>
+-            <li>Register for a personal account if eligible and review the provider terms.</li>
+-            <li>Log in and locate your API key on the Finnhub dashboard.</li>
+-            <li>Keep your key private. Return here, paste your key in the masked field and select Verify &amp; Save.</li>
++            <li>Open <a href="https://finnhub.io/" target="_blank" rel="noopener noreferrer">https://finnhub.io/</a>.</li>
++            <li>Select <strong>Register</strong> (or sign in if you already have an account).</li>
++            <li>Set up your free account and review the provider terms.</li>
++            <li>Copy your <strong>API key</strong>.</li>
++            <li>Return to WA, close these instructions, paste your key into the masked field, and select Verify &amp; Save (or Verify &amp; Replace if a key is already saved). Keep your key private.</li>
+         </ol>
+         <form method="dialog">
+             <button type="submit" autofocus>Close</button>
+@@ -226,17 +239,26 @@
+     </dialog>
+ 
+     <dialog id="massiveDialog" aria-labelledby="massiveDialogTitle">
+-        <h2 id="massiveDialogTitle">Set Up Massive Service</h2>
++        <h2 id="massiveDialogTitle">Massive — Setup Account Instructions</h2>
+         <ol>
+-            <li>Open <a href="https://massive.com/pricing?product=stocks"
+-                target="_blank" rel="noopener noreferrer">Massive Stocks plans</a>.</li>
+-            <li>Select Stocks Basic, register an individual account and review applicable subscriber terms.</li>
+-            <li>Log in and locate your API key in the Massive dashboard.</li>
+-            <li>Keep your key private. Return here, paste your key in the masked field and select Verify &amp; Save.</li>
++            <li>Open <a href="https://massive.com/" target="_blank" rel="noopener noreferrer">https://massive.com/</a>.</li>
++            <li>Select <strong>Create Account</strong> (or sign in if you already have an account).</li>
++            <li>Set up your free Stocks Basic account and review the provider terms.</li>
++            <li>Go to the <strong>Keys</strong> section.</li>
++            <li>Copy your <strong>Key</strong>.</li>
++            <li>Return to WA, close these instructions, paste your key into the masked field, and select Verify &amp; Save (or Verify &amp; Replace if a key is already saved). Keep your key private.</li>
+         </ol>
+         <form method="dialog">
+             <button type="submit" autofocus>Close</button>
+         </form>
++    </dialog>
++
++    <dialog id="serviceResultDialog" aria-labelledby="serviceResultTitle" aria-describedby="serviceMessage">
++        <h2 id="serviceResultTitle">ETF Services</h2>
++        <p id="serviceMessage" role="status" aria-live="polite"></p>
++        <form method="dialog">
++            <button type="submit" autofocus>Close</button>
++        </form>
+     </dialog>
+ 
+     <footer>Copyright © 2026 Wonderful Apps Company - All Rights Reserved</footer>

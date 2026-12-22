@@ -1,0 +1,22 @@
+--- a/httpdocs/etf.html
++++ b/httpdocs/etf.html
+@@ -161,7 +161,8 @@
+         <button onclick="goCompare()">Compare</button><br>
+         <button onclick="goActivity()">Activity</button><br>
+         <button onclick="goInventory()">Inventory</button><br>
+-        <button onclick="goETFTest()">ETF Test</button>
++        <button onclick="goETFTest()">ETF Test</button><br>
++        <button onclick="goETFServices()">ETF Services</button>
+     </div>
+ </div>
+ 
+@@ -182,6 +183,9 @@
+ function goInventory(){ window.location.href="etfActivity.html?section=inventory"; }
+ function goHome(){ window.location.href="home.html"; }
+ function goETFTest(){ window.location.href="etfAPItest.html"; }
++function goETFServices() {
++    window.location.href = "etfService.html";
++}
+ </script>
+ 
+     <script src="js/waPlatform.js"></script>

@@ -1,0 +1,123 @@
+--- a/httpdocs/js/etfService.js
++++ b/httpdocs/js/etfService.js
+@@ -4,6 +4,9 @@
+     const sessionStatus = document.getElementById('sessionStatus');
+     const readiness = document.getElementById('readiness');
+     const message = document.getElementById('serviceMessage');
++    const resultDialog = document.getElementById('serviceResultDialog');
++    const resultTitle = document.getElementById('serviceResultTitle');
++    let resultFocus = null;
+     const metadata = {
+         TIINGO: { plan: 'Free Starter', detail: 'Historical ETF price information', dialog: 'tiingoDialog' },
+         FINNHUB: { plan: 'Free individual plan', detail: 'Current ETF prices', dialog: 'finnhubDialog' },
+@@ -29,6 +32,13 @@
+         providers.replaceChildren();
+         readiness.textContent = '';
+         message.textContent = '';
++        resultTitle.textContent = 'ETF Services';
++        resultFocus = null;
++        if (resultDialog.open) resultDialog.close();
++        Object.values(metadata).forEach(info => {
++            const dialog = document.getElementById(info.dialog);
++            if (dialog.open) dialog.close();
++        });
+     }
+     function sameSession(token, attempt) {
+         return attempt === generation && Boolean(token) && token === window.WA.session.getAccessToken() &&
+@@ -48,6 +58,15 @@
+         heading.append(node('h2', provider.name), node('span', info.plan || '', 'plan'));
+         section.append(heading);
+         const body = node('div', '', 'provider-body');
++        if (provider.supported && info.dialog) {
++            const dialog = document.getElementById(info.dialog);
++            const setup = button('Setup Account Instructions', () => dialog.showModal(), body);
++            setup.className = 'setup-instructions';
++            setup.setAttribute('aria-haspopup', 'dialog');
++            dialog.onclose = () => {
++                if (setup.isConnected) setup.focus();
++            };
++        }
+         if (info.detail) body.append(node('p', info.detail));
+         const saved = provider.state !== 'MISSING';
+         const states = {
+@@ -76,11 +95,6 @@
+         label.htmlFor = input.id;
+         body.append(label, input);
+         const actions = node('div', '', 'actions');
+-        if (info.dialog) {
+-            const dialog = document.getElementById(info.dialog);
+-            const setup = button('Set Up Service', () => dialog.showModal(), actions);
+-            dialog.onclose = () => setup.focus();
+-        }
+         const save = button(saved ? 'Verify & Replace' : 'Verify & Save', () => perform(provider, 'save', input), actions);
+         save.disabled = true;
+         let compare;
+@@ -97,7 +111,7 @@
+             save.disabled = pending || !enabled;
+             if (compare) compare.disabled = pending || !enabled;
+         });
+-        body.append(actions, node('p', 'Data provider: ' + provider.name, 'note'));
++        body.append(actions);
+         section.append(body);
+         providers.append(section);
+     }
+@@ -138,7 +152,8 @@
+         pending = true;
+         clearInputs();
+         providers.querySelectorAll('button, input').forEach(el => { el.disabled = true; });
+-        message.textContent = 'Working…';
++        sessionStatus.textContent = 'Working…';
++        let outcome = '';
+         try {
+             // Explicitly use the verified session; never replay a credential mutation
+             // following token expiration, logout, account change or network failure.
+@@ -152,30 +167,44 @@
+             const data = await response.json();
+             if (!sameSession(token, attempt)) return;
+             if (!response.ok) {
+-                message.textContent = typeof data.message === 'string' ? data.message : 'Request unsuccessful. Try again.';
++                outcome = typeof data.message === 'string' ? data.message : 'Request unsuccessful. Try again.';
+             } else if (action === 'compare') {
+-                message.textContent = data.matches === true ? 'The API key you entered matches the key on file.' : 'The API key you entered does not match the key on file.';
++                outcome = data.matches === true ? 'The API key you entered matches the key on file.' : 'The API key you entered does not match the key on file.';
+             } else if (action === 'remove') {
+-                message.textContent = 'Saved API key removed.';
++                outcome = 'Saved API key removed.';
+             } else {
+-                message.textContent = action === 'save' ? 'Connection verified — API key securely saved.' : 'Saved API key connection successful.';
++                outcome = action === 'save' ? 'Connection verified — API key securely saved.' : 'Saved API key connection successful.';
+             }
+             // A compare does not call a provider, change a row or require another provider test.
+         } catch (_) {
+-            if (sameSession(token, attempt)) message.textContent = 'Request outcome unavailable. Refresh status before trying again.';
++            if (sameSession(token, attempt)) outcome = 'Request outcome unavailable. Refresh status before trying again.';
+         } finally {
+             key = '';
+             pending = false;
+             if (sameSession(token, attempt)) {
+                 try { await refresh(attempt, token); }
+                 catch (_) {
++                    if (!sameSession(token, attempt)) return;
+                     providers.replaceChildren();
+                     readiness.textContent = '';
+                     sessionStatus.textContent = 'ETF service status unavailable. Reload the page.';
++                    outcome += ' ETF service status unavailable. Reload the page.';
++                }
++                if (sameSession(token, attempt) && outcome) {
++                    resultTitle.textContent = provider.name;
++                    message.textContent = outcome;
++                    resultFocus = document.getElementById('key-' + provider.code) || document.getElementById('etfMenu');
++                    resultDialog.showModal();
+                 }
+             }
+         }
+     }
++    resultDialog.addEventListener('close', () => {
++        if (resultDialog.open) return;
++        if (resultFocus?.isConnected) resultFocus.focus();
++        resultFocus = null;
++        message.textContent = '';
++    });
+     document.getElementById('etfMenu').addEventListener('click', () => {
+         reset();
+         window.location.href = 'etf.html';

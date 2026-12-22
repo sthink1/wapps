@@ -1,0 +1,296 @@
+--- a/httpdocs/js/etfService.js
++++ b/httpdocs/js/etfService.js
+@@ -1,134 +1,191 @@
+ (() => {
+     'use strict';
+-
+-    const input = document.getElementById('tiingoKey');
+-    const testButton = document.getElementById('testTiingo');
+-    const status = document.getElementById('tiingoStatus');
++    const providers = document.getElementById('providers');
+     const sessionStatus = document.getElementById('sessionStatus');
+-    let ready = false;
+-    let pending = false;
++    const readiness = document.getElementById('readiness');
++    const message = document.getElementById('serviceMessage');
++    const metadata = {
++        TIINGO: { plan: 'Free Starter', detail: 'Historical ETF price information', dialog: 'tiingoDialog' },
++        FINNHUB: { plan: 'Free individual plan', detail: 'Current ETF prices', dialog: 'finnhubDialog' },
++        MASSIVE: { plan: 'Free Stocks Basic', detail: 'ETF reference and historical data', dialog: 'massiveDialog' }
++    };
+     let generation = 0;
++    let sessionToken = null;
++    let pending = false;
+ 
+-    function showStatus(message, state = '') {
+-        status.textContent = message;
+-        status.dataset.state = state;
++    function node(tag, text, className) {
++        const el = document.createElement(tag);
++        if (text) el.textContent = text;
++        if (className) el.className = className;
++        return el;
+     }
+-
+-    function updateControls() {
+-        input.disabled = !ready || pending;
+-        testButton.disabled = !ready || pending || !input.value;
++    function clearInputs() {
++        providers.querySelectorAll('input').forEach(input => { input.value = ''; });
+     }
+-
+-    function reset(message = 'Not connected') {
++    function reset() {
+         generation++;
+-        input.value = '';
+-        showStatus(message);
+-        updateControls();
++        sessionToken = null;
++        clearInputs();
++        providers.replaceChildren();
++        readiness.textContent = '';
++        message.textContent = '';
+     }
+-
+-    async function restoreSession() {
+-        ready = false;
+-        updateControls();
+-        const attempt = ++generation;
++    function sameSession(token, attempt) {
++        return attempt === generation && Boolean(token) && token === window.WA.session.getAccessToken() &&
++            localStorage.getItem('wa_explicit_logout') !== '1';
++    }
++    function button(text, action, parent) {
++        const el = node('button', text);
++        el.type = 'button';
++        el.addEventListener('click', action);
++        parent.append(el);
++        return el;
++    }
++    function showProvider(provider) {
++        const info = Object.hasOwn(metadata, provider.code) ? metadata[provider.code] : {};
++        const section = node('section', '', 'provider');
++        const heading = node('div', '', 'provider-heading');
++        heading.append(node('h2', provider.name), node('span', info.plan || '', 'plan'));
++        section.append(heading);
++        const body = node('div', '', 'provider-body');
++        if (info.detail) body.append(node('p', info.detail));
++        const saved = provider.state !== 'MISSING';
++        const states = {
++            VERIFIED: 'Connected — API key securely saved',
++            REAUTH_REQUIRED: 'API key needs verification',
++            UNAVAILABLE: 'Saved key unavailable — check service configuration',
++            MISSING: 'Not connected'
++        };
++        const status = node('p', (states[provider.state] || 'Unavailable') + (provider.required ? ' (required)' : ''), 'status');
++        status.dataset.state = provider.state === 'VERIFIED' ? 'success' : 'error';
++        body.append(status);
++        if (!provider.supported) {
++            body.append(node('p', 'This provider is not yet supported by WA.'));
++            section.append(body);
++            providers.append(section);
++            return;
++        }
++        const label = node('label', 'Personal API key');
++        const input = node('input');
++        input.type = 'password';
++        input.autocomplete = 'off';
++        input.spellcheck = false;
++        input.autocapitalize = 'none';
++        input.maxLength = 512;
++        input.id = 'key-' + provider.code;
++        label.htmlFor = input.id;
++        body.append(label, input);
++        const actions = node('div', '', 'actions');
++        if (info.dialog) {
++            const dialog = document.getElementById(info.dialog);
++            const setup = button('Set Up Service', () => dialog.showModal(), actions);
++            dialog.onclose = () => setup.focus();
++        }
++        const save = button(saved ? 'Verify & Replace' : 'Verify & Save', () => perform(provider, 'save', input), actions);
++        save.disabled = true;
++        let compare;
++        if (saved) {
++            compare = button('Compare API Key', () => perform(provider, 'compare', input), actions);
++            compare.disabled = true;
++            button('Test Connection', () => perform(provider, 'test', input), actions);
++            button('Remove Key', () => {
++                if (window.confirm('Remove this saved API key from Wonderful Apps?')) perform(provider, 'remove', input);
++            }, actions);
++        }
++        input.addEventListener('input', () => {
++            const enabled = /^[!-~]{1,512}$/.test(input.value);
++            save.disabled = pending || !enabled;
++            if (compare) compare.disabled = pending || !enabled;
++        });
++        body.append(actions, node('p', 'Data provider: ' + provider.name, 'note'));
++        section.append(body);
++        providers.append(section);
++    }
++    async function refresh(attempt, token) {
++        // Pin this operation to the session authenticated for this page.
++        const response = await fetch('/etf/services/status', {
++            headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', credentials: 'same-origin'
++        });
++        if (!sameSession(token, attempt)) return;
++        if (!response.ok) throw new Error('ETF subscription or session access could not be verified.');
++        const data = await response.json();
++        if (!sameSession(token, attempt)) return;
++        providers.replaceChildren();
++        data.providers.forEach(showProvider);
++        readiness.textContent = data.verifiedCount + ' of ' + data.requiredCount + ' required providers verified.';
++        sessionStatus.textContent = 'Signed in to Wonderful Apps';
++    }
++    async function restore() {
++        reset();
++        const attempt = generation;
+         try {
+             const session = await window.WA.session.restore();
+             if (attempt !== generation) return;
+-            ready = Boolean(session?.authenticated);
++            if (!session?.authenticated) throw new Error('Login required.');
++            sessionToken = window.WA.session.getAccessToken();
++            await refresh(attempt, sessionToken);
+         } catch (_) {
+-            if (attempt !== generation) return;
++            if (attempt === generation) sessionStatus.textContent = 'Log in with ETF subscription access to manage services.';
+         }
+-        sessionStatus.textContent = ready
+-            ? 'Signed in to Wonderful Apps'
+-            : 'Log in to Wonderful Apps before testing a connection.';
+-        updateControls();
+     }
+-
+-    document.getElementById('etfMenu').addEventListener('click', () => {
+-        reset();
+-        window.location.href = 'etf.html';
+-    });
+-
+-    document.querySelectorAll('[data-setup]').forEach(button => {
+-        const dialog = document.getElementById(button.dataset.setup + 'Dialog');
+-        button.addEventListener('click', () => {
+-            if (!dialog.open) dialog.showModal();
+-        });
+-        dialog.addEventListener('close', () => button.focus());
+-    });
+-
+-    input.addEventListener('input', () => {
+-        showStatus('Not connected');
+-        updateControls();
+-    });
+-
+-    testButton.addEventListener('click', async () => {
+-        if (!ready || pending) return;
+-        let key = input.value;
+-        if (!/^[!-~]{1,512}$/.test(key)) {
+-            showStatus('Enter a Tiingo API token without spaces.', 'error');
+-            return;
+-        }
+-
++    async function perform(provider, action, input) {
++        if (pending || !sessionToken || !sameSession(sessionToken, generation)) return;
++        const token = sessionToken;
++        const attempt = generation;
++        const needsKey = action === 'save' || action === 'compare';
++        let key = needsKey ? input.value : '';
++        if (needsKey && !/^[!-~]{1,512}$/.test(key)) return;
+         pending = true;
+-        const attempt = ++generation;
+-        input.value = '';
+-        updateControls();
+-        showStatus('Testing Tiingo connection…');
++        clearInputs();
++        providers.querySelectorAll('button, input').forEach(el => { el.disabled = true; });
++        message.textContent = 'Working…';
+         try {
+-            const request = window.WA.api.request('/etf/services/verify-tiingo', {
+-                method: 'POST',
+-                headers: { 'Content-Type': 'application/json' },
+-                body: JSON.stringify({ apiKey: key }),
+-                cache: 'no-store'
++            // Explicitly use the verified session; never replay a credential mutation
++            // following token expiration, logout, account change or network failure.
++            const request = fetch('/etf/services/' + encodeURIComponent(provider.code) + '/' + action, {
++                method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
++                body: JSON.stringify(needsKey ? { apiKey: key } : {}),
++                cache: 'no-store', credentials: 'same-origin'
+             });
+             key = '';
+             const response = await request;
+-            if (attempt !== generation) return;
+-            if (response.ok) {
+-                const data = await response.json();
+-                if (attempt !== generation) return;
+-                if (data?.verified === true) {
+-                    showStatus('Connection successful — token not saved.', 'success');
+-                    return;
+-                }
+-            }
+-            const messages = {
+-                400: 'Check the token format and try again.',
+-                401: 'Your WA session ended. Log in again.',
+-                403: 'ETF access is required or the request was not permitted.',
+-                422: 'Tiingo did not accept this API token.',
+-                429: 'Request limit reached. Wait before trying again.'
+-            };
+-            if (response.status === 401) {
+-                ready = false;
+-                sessionStatus.textContent = 'Log in to Wonderful Apps before testing a connection.';
++            const data = await response.json();
++            if (!sameSession(token, attempt)) return;
++            if (!response.ok) {
++                message.textContent = typeof data.message === 'string' ? data.message : 'Request unsuccessful. Try again.';
++            } else if (action === 'compare') {
++                message.textContent = data.matches === true ? 'The API key you entered matches the key on file.' : 'The API key you entered does not match the key on file.';
++            } else if (action === 'remove') {
++                message.textContent = 'Saved API key removed.';
++            } else {
++                message.textContent = action === 'save' ? 'Connection verified — API key securely saved.' : 'Saved API key connection successful.';
+             }
+-            showStatus(messages[response.status] || 'Tiingo verification is unavailable. Try again later.', 'error');
++            // A compare does not call a provider, change a row or require another provider test.
+         } catch (_) {
+-            if (attempt === generation) {
+-                showStatus('Connection could not be verified. Check your WA session and network.', 'error');
+-            }
++            if (sameSession(token, attempt)) message.textContent = 'Request outcome unavailable. Refresh status before trying again.';
+         } finally {
+             key = '';
+             pending = false;
+-            updateControls();
++            if (sameSession(token, attempt)) {
++                try { await refresh(attempt, token); }
++                catch (_) {
++                    providers.replaceChildren();
++                    readiness.textContent = '';
++                    sessionStatus.textContent = 'ETF service status unavailable. Reload the page.';
++                }
++            }
+         }
++    }
++    document.getElementById('etfMenu').addEventListener('click', () => {
++        reset();
++        window.location.href = 'etf.html';
+     });
+-
+     window.addEventListener('storage', event => {
+         if (event.key === 'token' || event.key === 'wa_explicit_logout' || event.key === null) {
+-            ready = false;
+-            reset();
+-            void restoreSession();
++            void restore();
+         }
+     });
+-    window.addEventListener('pagehide', () => {
+-        ready = false;
+-        reset();
+-    });
+-    window.addEventListener('pageshow', event => {
+-        if (event.persisted) void restoreSession();
+-    });
+-
+-    void restoreSession();
++    window.addEventListener('pagehide', reset);
++    window.addEventListener('pageshow', event => { if (event.persisted) void restore(); });
++    void restore();
+ })();

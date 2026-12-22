@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const axios = require('axios');
+const crypto = require('node:crypto');
+const { getCredentialService, requireProviderReadiness, CredentialError, sendError } = require('../services/etfCredentials');
 const { body, param, query, validationResult } = require('express-validator');
 const logger = require('../logger');
 
@@ -8,7 +9,13 @@ const pool = require('../dbConnection');
 const { getNextUserSpecificID } = require('../dbConnection');
 const { withTransaction, handleDbError, holidays } = require('../utils');
 const auth = require('../middleware/auth');
-const POLYGON_API_KEY = process.env.POLYGON_API_KEY;
+// All external requests use only the authenticated user's verified credentials.
+function providerGet(req, code, path) {
+  return getCredentialService().request(req.user.userId, req.etfCredentials, code, path);
+}
+function credentialFailure(error) {
+  return error instanceof CredentialError && ['TOKEN_REJECTED', 'ETF_SERVICES_REQUIRED', 'PROVIDER_LIMIT', 'PROVIDER_PLAN', 'CREDENTIAL_SERVICE_UNAVAILABLE'].includes(error.code);
+}
 
 // Stage 6 R16: (be) identifies backend message origin, not safe disclosure.
 // Only errors explicitly created for client validation may be returned as HTTP 400.
@@ -22,9 +29,48 @@ function isEtfClientError(error) {
   return error !== null && typeof error === 'object' && etfClientErrors.has(error);
 }
 
-// Simple in-memory cache: userId + category → { data, timestamp }
+// Temporary per-user comparison cache; key includes credential revision and comparison inputs.
 const compareCache = new Map();
 const CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes
+function invalidateComparison(userId) {
+  for (const key of compareCache.keys()) {
+    if (JSON.parse(key)[0] === String(userId)) compareCache.delete(key);
+  }
+}
+const cacheCleanup = setInterval(() => {
+  for (const [key, entry] of compareCache) {
+    if (Date.now() - entry.timestamp >= CACHE_TTL_MS) compareCache.delete(key);
+  }
+}, 60_000);
+cacheCleanup.unref();
+
+// Preserve existing ranking formula and recompute movement for the requested sort.
+function rankComparison(data, sortBy, order) {
+  const current = data.current.map(row => ({ ...row }));
+  const past = data.past.map(row => ({ ...row }));
+  const sortFunc = (a, b) => {
+    let va = parseFloat(a.returns[sortBy]) || -Infinity;
+    let vb = parseFloat(b.returns[sortBy]) || -Infinity;
+    return order === 'desc' ? vb - va : va - vb;
+  };
+
+  current.sort(sortFunc);
+  past.sort(sortFunc);
+
+  // Calculate Movement AFTER sorting, based on displayed positions
+  const pastMap = new Map(past.map((d, idx) => [d.symbol, idx]));
+  current.forEach(d => {
+    const pastPos = pastMap.get(d.symbol);
+    if (pastPos !== undefined) {
+      const currPos = current.findIndex(c => c.symbol === d.symbol);
+      const diff = pastPos - currPos;
+      d.movement = diff > 0 ? `↑${diff}` : diff < 0 ? `↓${Math.abs(diff)}` : '–';
+    } else {
+      d.movement = '–';
+    }
+  });
+  return { current, past };
+}
 
 // ────────────────────────────────────────────────
 // Date helpers (consistent with etfAPItest.html)
@@ -208,6 +254,7 @@ router.delete('/category/:id', auth, async (req, res) => {
 router.post(
   '/symbol',
   auth,
+  requireProviderReadiness,
   [body('symbol').trim().notEmpty(), body('etfCategoryID').isInt()],
   async (req, res) => {
     const errors = validationResult(req);
@@ -229,8 +276,8 @@ router.post(
         let name = null;
         let listDate = null;
         try {
-          const response = await axios.get(
-            `https://api.polygon.io/v3/reference/tickers/${upperSymbol}?apiKey=${POLYGON_API_KEY}`
+          const response = await providerGet(req, 'MASSIVE',
+            `/v3/reference/tickers/${encodeURIComponent(upperSymbol)}`
           );
           if (
             response.data.status !== "OK" ||
@@ -261,6 +308,7 @@ router.post(
       if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
       }
+      if (credentialFailure(err)) return sendError(res, err);
       logger.error(`POST /etf/symbol: [details omitted]`);
       return res.status(500).json({ message: "Server error (be)" });
     }
@@ -384,7 +432,7 @@ router.delete('/symbol/:id', auth, async (req, res) => {
 // GET /etf/compare — one Tiingo call per symbol, shared cache for both tables
 // 60 minutes cache
 // Add ?nocache=true to bypass cache during testing
-router.get('/compare', auth, async (req, res) => {
+router.get('/compare', auth, requireProviderReadiness, async (req, res) => {
   const userId = req.user.userId;
   const {
     category = 'ALL',
@@ -397,27 +445,7 @@ router.get('/compare', auth, async (req, res) => {
   } = req.query;
 
   const bypassCache = nocache === 'true';
-  const cacheKey = `${userId}|${category}`;
-
-  const cached = compareCache.get(cacheKey);
-  if (!bypassCache && cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-    logger.info('ETF comparison cache hit (identifiers omitted)');
-    let { current, past } = cached.data;
-
-    const numRows = rows === 'all' ? current.length : parseInt(rows);
-    current = current.slice(0, numRows);
-    past = past.slice(0, numRows);
-
-    const sortFunc = (a, b) => {
-      let va = parseFloat(a.returns[sortBy]) || -Infinity;
-      let vb = parseFloat(b.returns[sortBy]) || -Infinity;
-      return order === 'desc' ? vb - va : va - vb;
-    };
-    current.sort(sortFunc);
-    past.sort(sortFunc);
-
-    return res.json({ current, past });
-  }
+  let providerFailed = false;
 
   try {
     await withTransaction(async (connection) => {
@@ -439,6 +467,13 @@ router.get('/compare', auth, async (req, res) => {
       }
 
       const limitedSymbols = rows === 'all' ? symbols : symbols.slice(0, parseInt(rows));
+      const cacheKey = JSON.stringify([String(userId), req.etfCredentials.revision,
+        category, rows, toDateStr(new Date()),
+        crypto.createHash('sha256').update(JSON.stringify(limitedSymbols)).digest('hex')]);
+      const cached = compareCache.get(cacheKey);
+      if (!bypassCache && cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+        return res.json(rankComparison(cached.data, sortBy, order));
+      }
 
       const today = new Date();
       const currentAnchor = getPriorTradingDay(toDateStr(today)) || toDateStr(today);
@@ -466,8 +501,8 @@ router.get('/compare', auth, async (req, res) => {
 
       const fetchTiingoRangeForSymbol = async (symbol, start, end) => {
         try {
-          const resp = await axios.get(
-            `https://api.tiingo.com/tiingo/daily/${symbol.toLowerCase()}/prices?startDate=${start}&endDate=${end}&token=${process.env.TIINGO_API_KEY}`
+          const resp = await providerGet(req, 'TIINGO',
+            `/tiingo/daily/${encodeURIComponent(symbol.toLowerCase())}/prices?startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}`
           );
           const map = new Map();
           resp.data.forEach(row => {
@@ -479,6 +514,8 @@ router.get('/compare', auth, async (req, res) => {
           });
           return map;
         } catch (err) {
+          if (credentialFailure(err)) throw err;
+          providerFailed = true;
           logger.error(`Tiingo range failed for [symbol omitted]: [details omitted]`);
           return new Map();
         }
@@ -489,7 +526,10 @@ router.get('/compare', auth, async (req, res) => {
           .then(cache => ({ symbol: sym.symbol, name: sym.name, listDate: sym.listDate, cache }))
       );
 
-      const enrichedSymbols = await Promise.all(tiingoPromises);
+      const settledSymbols = await Promise.allSettled(tiingoPromises);
+      const failedSymbol = settledSymbols.find(result => result.status === 'rejected');
+      if (failedSymbol) throw failedSymbol.reason;
+      const enrichedSymbols = settledSymbols.map(result => result.value);
 
       const periods = ['YTD', '1W', '1M', '1Y', '3Y', '5Y'];
       const PERIOD_YEARS = { 'YTD': null, '1W': 1/52, '1M': 1/12, '1Y': 1, '3Y': 3, '5Y': 5 };
@@ -520,11 +560,13 @@ router.get('/compare', auth, async (req, res) => {
           let todayPrice = null;
           if (isCurrentTable && isTodayTradingDay()) {
             try {
-              const finnResp = await axios.get(
-                `https://finnhub.io/api/v1/quote?symbol=${symbol}&token=${process.env.FINNHUB_API_KEY}`
+              const finnResp = await providerGet(req, 'FINNHUB',
+                `/api/v1/quote?symbol=${encodeURIComponent(symbol)}`
               );
               todayPrice = finnResp.data.c && finnResp.data.c > 0 ? finnResp.data.c : null;
             } catch (e) {
+              if (credentialFailure(e)) throw e;
+              providerFailed = true;
               logger.warn(`Finnhub failed for [symbol omitted]: [details omitted]`);
             }
           }
@@ -580,32 +622,11 @@ router.get('/compare', auth, async (req, res) => {
       const current = await enrichData(currBase, true, enrichedSymbols);
       const past    = await enrichData(pastBase, false, enrichedSymbols);
 
-      const sortFunc = (a, b) => {
-        let va = parseFloat(a.returns[sortBy]) || -Infinity;
-        let vb = parseFloat(b.returns[sortBy]) || -Infinity;
-        return order === 'desc' ? vb - va : va - vb;
-      };
-
-      current.sort(sortFunc);
-      past.sort(sortFunc);
-
-      // Calculate Movement AFTER sorting, based on displayed positions
-      const pastMap = new Map(past.map((d, idx) => [d.symbol, idx]));
-      current.forEach(d => {
-        const pastPos = pastMap.get(d.symbol);
-        if (pastPos !== undefined) {
-          const currPos = current.findIndex(c => c.symbol === d.symbol);
-          const diff = pastPos - currPos;
-          d.movement = diff > 0 ? `↑${diff}` : diff < 0 ? `↓${Math.abs(diff)}` : '–';
-        } else {
-          d.movement = '–';
-        }
-      });
-
-      compareCache.set(cacheKey, {
-        data: { current, past },
-        timestamp: Date.now()
-      });
+      if (!providerFailed) {
+        compareCache.set(cacheKey, { data: { current, past }, timestamp: Date.now() });
+        // Bound server memory without sharing cached data between users.
+        while (compareCache.size > 1000) compareCache.delete(compareCache.keys().next().value);
+      }
 
       for (const [key, val] of compareCache.entries()) {
         if (Date.now() - val.timestamp > CACHE_TTL_MS) {
@@ -613,9 +634,10 @@ router.get('/compare', auth, async (req, res) => {
         }
       }
 
-      res.json({ current, past });
+      res.json(rankComparison({ current, past }, sortBy, order));
     });
   } catch (err) {
+    if (credentialFailure(err)) return sendError(res, err);
     logger.error(`GET /etf/compare failed: [details omitted] - Stack: [details omitted]`);
     res.status(500).json({ message: 'Server error fetching comparison data' });
   }
@@ -628,26 +650,20 @@ router.get('/config', auth, (req, res) => {
 });
 
 // GET /etf/finnhub-quote — server-side provider call; only quote data reaches clients.
-router.get('/finnhub-quote', auth, async (req, res) => {
+router.get('/finnhub-quote', auth, requireProviderReadiness, async (req, res) => {
   const symbol = typeof req.query.symbol === 'string' ? req.query.symbol.trim().toUpperCase() : '';
   if (!/^[A-Z0-9][A-Z0-9.\^-]{0,19}$/.test(symbol)) {
     return res.status(400).json({ message: 'Invalid symbol (be)' });
   }
-  if (!process.env.FINNHUB_API_KEY) {
-    logger.error('GET /etf/finnhub-quote: provider not configured (details omitted)');
-    return res.status(503).json({ message: 'Quote service unavailable (be)' });
-  }
   try {
-    const response = await axios.get('https://finnhub.io/api/v1/quote', {
-      params: { symbol, token: process.env.FINNHUB_API_KEY },
-      timeout: 10000
-    });
+    const response = await providerGet(req, 'FINNHUB', `/api/v1/quote?symbol=${encodeURIComponent(symbol)}`);
     const price = Number(response.data && response.data.c);
     if (!Number.isFinite(price) || price <= 0) {
       return res.status(404).json({ message: 'No valid price from Finnhub (be)' });
     }
     return res.json({ price, adjPrice: null });
   } catch (error) {
+    if (credentialFailure(error)) return sendError(res, error);
     logger.error('GET /etf/finnhub-quote: provider request failed (details omitted)');
     return res.status(502).json({ message: 'Quote service unavailable (be)' });
   }
@@ -655,7 +671,7 @@ router.get('/finnhub-quote', auth, async (req, res) => {
 
 // ────────────────────────────────────────────────
 // GET /etf/tiingo-proxy
-router.get('/tiingo-proxy', auth, async (req, res) => {
+router.get('/tiingo-proxy', auth, requireProviderReadiness, async (req, res) => {
   const { symbol, date, startDate, endDate } = req.query;
   if (!symbol) return res.status(400).json({ message: 'symbol required' });
 
@@ -664,11 +680,12 @@ router.get('/tiingo-proxy', auth, async (req, res) => {
   if (!start || !end) return res.status(400).json({ message: 'date or startDate+endDate required' });
 
   try {
-    const response = await axios.get(
-      `https://api.tiingo.com/tiingo/daily/${symbol.toLowerCase()}/prices?startDate=${start}&endDate=${end}&token=${process.env.TIINGO_API_KEY}`
+    const response = await providerGet(req, 'TIINGO',
+      `/tiingo/daily/${encodeURIComponent(symbol.toLowerCase())}/prices?startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}`
     );
     res.json(response.data);
   } catch (err) {
+    if (credentialFailure(err)) return sendError(res, err);
     logger.error(`GET /etf/tiingo-proxy: [details omitted]`);
     res.status(500).json({ message: 'Tiingo proxy error' });
   }
@@ -676,23 +693,24 @@ router.get('/tiingo-proxy', auth, async (req, res) => {
 
 // ────────────────────────────────────────────────
 // GET /etf/polygon-proxy (optional — can be removed if no longer needed)
-router.get('/polygon-proxy', auth, async (req, res) => {
+router.get('/polygon-proxy', auth, requireProviderReadiness, async (req, res) => {
   const { symbol, date } = req.query;
   if (!symbol || !date) return res.status(400).json({ message: 'symbol and date required' });
 
   try {
-    const adjResp = await axios.get(
-      `https://api.polygon.io/v2/aggs/ticker/${symbol.toUpperCase()}/range/1/day/${date}/${date}?adjusted=true&sort=asc&apiKey=${process.env.POLYGON_API_KEY}`
+    const adjResp = await providerGet(req, 'MASSIVE',
+      `/v2/aggs/ticker/${encodeURIComponent(symbol.toUpperCase())}/range/1/day/${encodeURIComponent(date)}/${encodeURIComponent(date)}?adjusted=true&sort=asc`
     );
     const adjClose = adjResp.data.results?.[0]?.c ?? null;
 
-    const rawResp = await axios.get(
-      `https://api.polygon.io/v2/aggs/ticker/${symbol.toUpperCase()}/range/1/day/${date}/${date}?adjusted=false&sort=asc&apiKey=${process.env.POLYGON_API_KEY}`
+    const rawResp = await providerGet(req, 'MASSIVE',
+      `/v2/aggs/ticker/${encodeURIComponent(symbol.toUpperCase())}/range/1/day/${encodeURIComponent(date)}/${encodeURIComponent(date)}?adjusted=false&sort=asc`
     );
     const rawClose = rawResp.data.results?.[0]?.c ?? null;
 
     res.json({ adjClose, rawClose });
   } catch (err) {
+    if (credentialFailure(err)) return sendError(res, err);
     if (err.response?.status === 429) {
       logger.error('Polygon rate limit (429; symbol and date omitted)');
       return res.status(429).json({ message: 'Polygon rate limit' });
@@ -870,10 +888,44 @@ router.post(
 );
 
 // ────────────────────────────────────────────────
+// GET /etf/activity/inventory-symbols
+// Database-only holdings used for comparison highlighting; no provider prices.
+router.get('/activity/inventory-symbols', auth, async (req, res) => {
+  const userId = req.user.userId;
+  try {
+    await withTransaction(async (connection) => {
+      const [rows] = await connection.query(
+        `SELECT DISTINCT held.symbol
+         FROM (
+           SELECT s.symbol
+           FROM etfActivityT a
+           JOIN etfSymbolT s
+             ON s.etfSymbolID = a.etfSymbolID AND s.UserID = a.UserID
+           JOIN etfCategoryT c
+             ON c.etfCategoryID = a.etfCategoryID AND c.UserID = a.UserID
+           WHERE a.UserID = ?
+           GROUP BY s.etfSymbolID, c.etfCategoryID, s.symbol
+           HAVING (
+             COALESCE(SUM(CASE WHEN a.TransactionType = 'BUY' THEN a.Shares ELSE 0 END), 0)
+             - COALESCE(SUM(CASE WHEN a.TransactionType = 'SELL' THEN a.Shares ELSE 0 END), 0)
+           ) > 0
+         ) AS held
+         ORDER BY held.symbol ASC`,
+        [userId]
+      );
+      res.json({ message: "Success", data: rows });
+    });
+  } catch (err) {
+    logger.error('GET /etf/activity/inventory-symbols: [details omitted]');
+    res.status(500).json({ message: "Server error (be)" });
+  }
+});
+
+// ────────────────────────────────────────────────
 // GET /etf/activity/inventory
 // Inventory report using average cost method, grouped by category.
 // Returns current price via Finnhub (trading day) or Tiingo (fallback).
-router.get('/activity/inventory', auth, async (req, res) => {
+router.get('/activity/inventory', auth, requireProviderReadiness, async (req, res) => {
   const userId = req.user.userId;
   try {
     await withTransaction(async (connection) => {
@@ -912,11 +964,12 @@ router.get('/activity/inventory', auth, async (req, res) => {
 
         if (isTrading) {
           try {
-            const finnResp = await axios.get(
-              `https://finnhub.io/api/v1/quote?symbol=${row.symbol}&token=${process.env.FINNHUB_API_KEY}`
+            const finnResp = await providerGet(req, 'FINNHUB',
+              `/api/v1/quote?symbol=${encodeURIComponent(row.symbol)}`
             );
             currentPrice = finnResp.data.c && finnResp.data.c > 0 ? finnResp.data.c : null;
           } catch (e) {
+            if (credentialFailure(e)) throw e;
             logger.warn(`Finnhub failed for [symbol omitted]: [details omitted]`);
           }
         }
@@ -927,8 +980,8 @@ router.get('/activity/inventory', auth, async (req, res) => {
             const sevenDaysAgo = new Date();
             sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
             const startStr = toDateStr(sevenDaysAgo);
-            const tiingoResp = await axios.get(
-              `https://api.tiingo.com/tiingo/daily/${row.symbol.toLowerCase()}/prices?startDate=${startStr}&endDate=${todayStr}&token=${process.env.TIINGO_API_KEY}`
+            const tiingoResp = await providerGet(req, 'TIINGO',
+              `/tiingo/daily/${encodeURIComponent(row.symbol.toLowerCase())}/prices?startDate=${encodeURIComponent(startStr)}&endDate=${encodeURIComponent(todayStr)}`
             );
             if (tiingoResp.data && tiingoResp.data.length > 0) {
               const last = tiingoResp.data[tiingoResp.data.length - 1];
@@ -937,6 +990,7 @@ router.get('/activity/inventory', auth, async (req, res) => {
               currentPrice = (!isNaN(adj) && adj > 0) ? adj : (!isNaN(raw) && raw > 0 ? raw : null);
             }
           } catch (e) {
+            if (credentialFailure(e)) throw e;
             logger.warn(`Tiingo fallback failed for [symbol omitted]: [details omitted]`);
           }
         }
@@ -967,10 +1021,14 @@ router.get('/activity/inventory', auth, async (req, res) => {
         };
       });
 
-      const inventoryData = await Promise.all(pricePromises);
+      const settledPrices = await Promise.allSettled(pricePromises);
+      const failedPrice = settledPrices.find(result => result.status === 'rejected');
+      if (failedPrice) throw failedPrice.reason;
+      const inventoryData = settledPrices.map(result => result.value);
       res.json({ message: "Success", data: inventoryData });
     });
   } catch (err) {
+    if (credentialFailure(err)) return sendError(res, err);
     logger.error(`GET /etf/activity/inventory: [details omitted]`);
     res.status(500).json({ message: "Server error (be)" });
   }
@@ -1265,3 +1323,4 @@ router.delete('/activity/:id', auth, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.invalidateComparison = invalidateComparison;

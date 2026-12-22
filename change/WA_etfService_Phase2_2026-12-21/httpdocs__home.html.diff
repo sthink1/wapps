@@ -1,0 +1,107 @@
+--- a/httpdocs/home.html
++++ b/httpdocs/home.html
+@@ -389,13 +389,13 @@
+         }
+ 
+         /* Family Tree entry selector: preserves the existing Home button and access rules. */
+-        #familyTreeStartModal .modal-content {
++        #familyTreeStartModal .modal-content, #etfStartModal .modal-content {
+             max-width: 570px;
+             text-align: left;
+             max-height: calc(100vh - 36px);
+             overflow-y: auto;
+         }
+-        #familyTreeStartTitle { font-size: 21px; text-align: center; line-height: 1.3; }
++        #familyTreeStartTitle, #etfStartTitle { font-size: 21px; text-align: center; line-height: 1.3; }
+         .ft-start-choice { margin: 20px 0 24px; }
+         .ft-start-prompt { display: flex; gap: 10px; align-items: flex-start; color: #111; line-height: 1.4; }
+         .ft-start-arrow { flex: 0 0 auto; font-size: 21px; line-height: 1; }
+@@ -737,6 +737,22 @@
+     </div>
+ 
+ 
++    <!-- Authorized ETF users may configure services or open the menu. -->
++    <div id="etfStartModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="etfStartTitle">
++        <div class="modal-content">
++            <h2 id="etfStartTitle">ETF INVESTING — WHERE WOULD YOU LIKE TO START?</h2>
++            <div class="ft-start-choice">
++                <div class="ft-start-prompt"><span class="ft-start-arrow" aria-hidden="true">➢</span><span>Some of the ETF Investing functions depend on information from outside sources. You will need to establish accounts with these providers by following the instructions here.</span></div>
++                <button type="button" onclick="window.location.href='etfService.html'">ETF SERVICES</button>
++            </div>
++            <div class="ft-start-choice">
++                <div class="ft-start-prompt"><span class="ft-start-arrow" aria-hidden="true">➢</span><span>Proceed to ETF Investing. Functions that do not require outside information are available without provider accounts.</span></div>
++                <button class="ft-start-menu" type="button" onclick="window.location.href='etf.html'">ETF MENU</button>
++            </div>
++            <div class="ft-start-close"><button type="button" onclick="closeEtfStartModal()">CLOSE</button></div>
++        </div>
++    </div>
++
+     <!-- Authorized Family Tree visitors choose instructions or the Family Tree menu. -->
+     <div id="familyTreeStartModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="familyTreeStartTitle">
+         <div class="modal-content">
+@@ -771,6 +787,7 @@
+     </footer>
+ 
+     <script src="js/waPlatform.js"></script>
++    <script src="js/etfAccess.js"></script>
+     <script>
+         if ('serviceWorker' in navigator) {
+             window.addEventListener('load', () => {
+@@ -1046,6 +1063,29 @@
+         }
+ 
+ 
++        function closeEtfStartModal() {
++            document.getElementById('etfStartModal').classList.remove('show');
++        }
++
++        async function openEtfInvesting() {
++            const token = localStorage.getItem('token');
++            try {
++                const result = await window.WAEtfAccess.status();
++                if (!isCurrentHomeToken(token)) return;
++                if (result.ready) {
++                    window.location.href = 'etf.html';
++                } else {
++                    const modal = document.getElementById('etfStartModal');
++                    modal.classList.add('show');
++                    modal.querySelector('button').focus();
++                }
++            } catch (_) {
++                if (isCurrentHomeToken(token)) {
++                    showAccessDeniedModal('ETF Investing', 'ETF service status unavailable. Try again later.');
++                }
++            }
++        }
++
+         function closeFamilyTreeStartModal() {
+             document.getElementById('familyTreeStartModal').classList.remove('show');
+         }
+@@ -1078,6 +1118,10 @@
+                 closeAppInfoModal();
+             }
+ 
++            if (event.target === document.getElementById('etfStartModal')) {
++                closeEtfStartModal();
++            }
++
+             if (event.target === document.getElementById('familyTreeStartModal')) {
+                 closeFamilyTreeStartModal();
+             }
+@@ -1089,6 +1133,7 @@
+                 closeAccessDeniedModal();
+                 closeAppInfoModal();
+                 closeFamilyTreeStartModal();
++                closeEtfStartModal();
+             }
+         });
+ 
+@@ -1415,6 +1460,8 @@
+ 
+                                 if (this.dataset.appKey === 'family_tree') {
+                                     showFamilyTreeStartModal();
++                                } else if (this.dataset.appKey === 'etf_investing') {
++                                    await openEtfInvesting();
+                                 } else {
+                                 window.location.href =
+                                     this.dataset.page;

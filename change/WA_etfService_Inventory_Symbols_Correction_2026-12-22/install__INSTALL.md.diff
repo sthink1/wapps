@@ -1,0 +1,47 @@
+--- a/install/INSTALL.md
++++ b/install/INSTALL.md
+@@ -1,3 +1,44 @@
++# WA etfService — Inventory-symbols correction installation and rollback
++**December 22, 2026 — Step B delivery for manual Step C**
++Target only C:\AppProjectwDB\WonderfulAppsRender, branch etfService, base 904fc714f6cdb87f566bd3be5e8324656d98175f with installed, uncommitted Phase 1, Phase 2 and UI correction. Google Drive WonderfulAppsRender remains active authority. No production/main, database migration, new encryption key, provider account, branch or deployment action is authorized.
++
++## Scope and accepted results
++Owner approved the database-only inventory-symbols endpoint and narrow Compare request substitution. Existing D01–D05, UI-03, D06-A/B, credential-readiness and retired configuration checks are accepted; live lower-membership test deferred by owner (dump: all 17 users Platinum or Diamond). D07-A all five passed, including ComparisonRequests: 1. Preserve these results and prior evidence. D07-B server cache independent fixture result preserved; no claim of live provider-call counting. The new correction eliminates market-price retrieval for highlighting; the full Inventory page is unchanged. No schema changes.
++
++| Replace exact path | Original SHA-256 | Final SHA-256 |
++|---|---|---|
++| routes/etf.js | 1c45e52892ded61fe6bcf96e4ed29612577c436eb6d29183c4754d63b7cdd270 | 6064abd5d0679ad90ba1d70cebbf9563d265268c2c87eed8f1813cc77a565200 |
++| httpdocs/etfCompare.html | 76c1ad19ac017470f1e29a60e57686f9ff714716bc9b977a0a5fcf0cca48e01d | 47f3181e31f5ea2f50fb709c2a2eba442595a0aa64e991c7982b9c5802a6074e |
++| install/INSTALL.md | e53949a9cd10779406c35752c5b6eb9b18f381727f691946632562d1452f1d5d | See SHA256SUMS.txt |
++
++## Step C
++1. Stop local Node. Confirm branch etfService and verify original hashes. If any mismatch, stop and reconcile; never overwrite unrelated owner edits. Back up the three originals outside the worktree/public webroot in owner-controlled _COPY copies.
++2. Extract separately and copy only the listed three files and the new change/WA_etfService_Inventory_Symbols_Correction_2026-12-22/ evidence directory to matching WA-relative paths. Do not remove prior evidence.
++3. Verify exact installed files from the development root:
++   ```powershell
++   Get-Content .\change\WA_etfService_Inventory_Symbols_Correction_2026-12-22\SHA256SUMS.txt | ForEach-Object {
++       if ($_ -match '^([0-9a-f]{64})  (.+)$') {
++           $expected=$Matches[1]; $file=$Matches[2]
++           if (!(Test-Path -LiteralPath $file)) { throw "Missing: $file" }
++           if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw "Mismatch: $file" }
++       }
++   }
++   ```
++4. Synchronize the active development Google Drive copy. Restart the local Node server in the existing local mode; verify wapps_test_v2. No migration, no .env changes, no secrets in chat, project backups or Git.
++
++## Targeted Step D
++- IS-D1 (database-only access, zero provider request route): while signed in as an entitled user, use authenticated GET /etf/activity/inventory-symbols (no-store); expect HTTP 200, response data array with symbol only. Compare symbols with known holdings privately. Use charter (entitled without credentials) to confirm the same endpoint returns 200, even with no verified provider keys; do not establish additional accounts. If no holdings, expect empty array. Use separate users to confirm ownership; report only status/count, not keys or holdings. An unauthenticated request must return 401. Lower-membership live test remains deferred.
++- IS-D2 (browser regression): as sthink, open Compare, select a category with few symbols and Rows 5. If provider allowance is currently exhausted, do not force a new comparison; defer the first comparison until quota is available. In Developer Tools Network, on initial Load expect /etf/compare and /etf/activity/inventory-symbols (200), **not /etf/activity/inventory**. Both tables should highlight existing held symbols yellow. Repeat Load without changing category: expect one comparison request total and another database-only symbols request, no full inventory request. Change Sort By/Order and confirm correct highlighting and no further comparison request. The independently tested full Inventory handler is unchanged; no need to repeat quota-consuming full inventory tests unless a specific regression appears.
++- IS-D3: report any discrepancy. No deliberate quota exhaustion. Only separately authorized commit, synchronization to GitHub, staging deployment, merge or production release.
++
++## Rollback of this correction only
++Stop local Node; restore the exact originals of routes/etf.js, httpdocs/etfCompare.html and install/INSTALL.md, verify original hashes, optionally remove only this new change directory, synchronize active development Drive. Do not roll back Phase 2 migration, UI correction, saved tokens, earlier evidence or keys.
++
++---
++
++# Historical installation instructions — December 22 and 21, 2026
++**Retained verbatim for history and recovery. Completed earlier; do not re-execute.**
++
+ # WA etfService Phase 2 — UI correction installation and rollback
+ **December 22, 2026 — Step B delivery for owner manual Step C.**
+ Target only `C:\AppProjectwDB\WonderfulAppsRender`, branch `etfService`, baseline 904fc714f6cdb87f566bd3be5e8324656d98175f plus installed Phase 1 and Phase 2 uncommitted files. The authoritative active Google Drive folder is WonderfulAppsRender.
