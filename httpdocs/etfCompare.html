@@ -276,7 +276,14 @@ async function fetchWithAuth(url) {
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${token}` }
   });
-  if (!res.ok) throw new Error('API error: ' + res.status);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const messages = { TOKEN_REJECTED: 'Provider did not accept this API key.',
+      ETF_SERVICES_REQUIRED: 'Requires outside data. Click ETF Services button for instructions.',
+      PROVIDER_LIMIT: 'Provider request limit reached. Try again later.',
+      PROVIDER_PLAN: 'Provider plan does not allow the request.' };
+    throw new Error(Object.hasOwn(messages, data.code) ? messages[data.code] : 'API error: ' + res.status);
+  }
   return res.json();
 }
 
@@ -337,11 +344,16 @@ function formatNumber(num) {
 // Per-Category Cache with 60-minute TTL
 // Cache structure: { 'categoryName': { timestamp: ms, data: { current: [...], past: [...] } } }
 const CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes
-let categoryCache = {};
+let categoryCache = Object.create(null);
+let loadedCategory = null;
+let loadedCoverage = 0;
+let loadGeneration = 0;
+const rowCoverage = value => value === 'all' ? Infinity : (parseInt(value, 10) || 5);
+const currentSession = () => Boolean(token) && localStorage.getItem('token') === token && localStorage.getItem('wa_explicit_logout') !== '1';
 
-function getCachedData(category) {
+function getCachedData(category, coverage) {
   const cached = categoryCache[category];
-  if (!cached) return null;
+  if (!cached || cached.coverage < coverage) return null;
   
   const now = Date.now();
   if (now - cached.timestamp > CACHE_TTL_MS) {
@@ -353,15 +365,21 @@ function getCachedData(category) {
   return cached.data;
 }
 
-function setCachedData(category, current, past) {
+function setCachedData(category, current, past, coverage) {
   categoryCache[category] = {
     timestamp: Date.now(),
+    coverage,
     data: { current, past }
   };
 }
 
 function clearCache() {
-  categoryCache = {};
+  categoryCache = Object.create(null);
+  loadedCategory = null;
+  loadedCoverage = 0;
+  lastFullCurrent = [];
+  lastFullPast = [];
+  loadGeneration++;
 }
 
 // ─────────────────────────────────────────────
@@ -369,14 +387,23 @@ function clearCache() {
 async function loadTables() {
   const cat    = document.getElementById('category').value;
   if (!cat) return alert('Please select a category');
+  if (!currentSession()) { clearCache(); return; }
+  const attempt = ++loadGeneration;
+  const coverage = rowCoverage(document.getElementById('rows').value);
+  const stillCurrent = () => attempt === loadGeneration && currentSession() &&
+    document.getElementById('category').value === cat;
 
   // Check if valid cache exists for this category
-  const cachedData = getCachedData(cat);
+  const cachedData = getCachedData(cat, coverage);
   if (cachedData) {
     console.log(`Using cached data for category: ${cat}`);
     await loadInventorySymbols();
-    renderTable('currentTable', cachedData.current, true);
-    renderTable('pastTable', cachedData.past, false);
+    if (!stillCurrent()) return;
+    loadedCategory = cat;
+    loadedCoverage = categoryCache[cat].coverage;
+    lastFullCurrent = cachedData.current;
+    lastFullPast = cachedData.past;
+    refreshTablesFromCache();
 
     document.querySelectorAll('th.perf').forEach(th => {
       th.classList.toggle('sorted-column', th.textContent.trim() === document.getElementById('sortBy').value);
@@ -404,14 +431,20 @@ async function loadTables() {
   });
 
   try {
-    const { current, past } = await fetchWithAuth(`/etf/compare?${params}`);
+    const { current, past, partial } = await fetchWithAuth(`/etf/compare?${params}`);
 
     // Store in per-category cache with TTL
-    setCachedData(cat, current, past);
+    if (!stillCurrent()) return;
+    if (!partial) setCachedData(cat, current, past, coverage);
 
     await loadInventorySymbols();
-    renderTable('currentTable', current, true);
-    renderTable('pastTable', past, false);
+    if (!stillCurrent()) return;
+    loadedCategory = cat;
+    loadedCoverage = coverage;
+    lastFullCurrent = current;
+    lastFullPast = past;
+    refreshTablesFromCache();
+    if (partial) alert('Some price information may be incomplete. Check provider limits and try again later.');
 
     document.querySelectorAll('th.perf').forEach(th => {
       th.classList.toggle('sorted-column', th.textContent.trim() === sort);
@@ -420,7 +453,7 @@ async function loadTables() {
     document.getElementById('investBtn').disabled = false;
   } catch (err) {
     console.error(err);
-    alert('Failed to load data: ' + err.message);
+    if (stillCurrent()) alert('Failed to load data: ' + err.message);
   }
 }
 
@@ -696,14 +729,6 @@ function printSummary() {
 let lastFullCurrent = [];  // full unsorted data from last Load
 let lastFullPast    = [];
 
-// Override renderTable to capture full data
-const originalRenderTable = renderTable;
-renderTable = function(tableId, data, isCurrent) {
-  if (isCurrent) lastFullCurrent = [...data];  // shallow copy
-  else           lastFullPast    = [...data];
-  originalRenderTable(tableId, data, isCurrent);
-};
-
 // Recalculate Movement based on current sort order
 function recalculateMovement(sortedCurrent, sortedPast) {
   const pastMap = new Map(sortedPast.map((d, idx) => [d.symbol, idx]));
@@ -730,7 +755,9 @@ function refreshTablesFromCache() {
   const orderVal  = document.getElementById('order').value;
   const rowsVal   = document.getElementById('rows').value;
 
-  const numRows = rowsVal === 'all' ? Infinity : parseInt(rowsVal);
+  if (!currentSession() || loadedCategory !== document.getElementById('category').value) return;
+  const numRows = rowCoverage(rowsVal);
+  if (numRows > loadedCoverage) { void loadTables(); return; }
 
   // Sort function
   const sortFunc = (a, b) => {
@@ -740,8 +767,8 @@ function refreshTablesFromCache() {
   };
 
   // Apply sort + rows limit
-  const sortedCurrent = [...lastFullCurrent].sort(sortFunc).slice(0, numRows);
-  const sortedPast    = [...lastFullPast]   .sort(sortFunc).slice(0, numRows);
+  const sortedCurrent = lastFullCurrent.map(row => ({ ...row })).sort(sortFunc).slice(0, numRows);
+  const sortedPast = lastFullPast.map(row => ({ ...row })).sort(sortFunc).slice(0, numRows);
 
   // FIXED: Recalculate Movement based on the new sort order
   recalculateMovement(sortedCurrent, sortedPast);
@@ -760,6 +787,13 @@ document.getElementById('rows').addEventListener('change',   refreshTablesFromCa
 // Page-leave cleanup: Clear cache when user leaves
 window.addEventListener('beforeunload', clearCache);
 window.addEventListener('pagehide', clearCache);
+window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
+window.addEventListener('storage', event => {
+  if (event.key === 'token' || event.key === 'wa_explicit_logout' || event.key === null) {
+    clearCache();
+    window.location.reload();
+  }
+});
 
 
 </script>

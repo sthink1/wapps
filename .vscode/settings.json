@@ -5,6 +5,5 @@
         "freesqldatabase",
         "httpdocs",
         "phpmailer"
-    ],
-    "python.terminal.useEnvFile": true
+    ]
 }

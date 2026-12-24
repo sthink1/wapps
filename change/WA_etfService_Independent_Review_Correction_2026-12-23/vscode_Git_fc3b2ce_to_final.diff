@@ -1,0 +1,21 @@
+--- a/.vscode/settings.json
++++ b/.vscode/settings.json
+@@ -1,10 +1,9 @@
+-{
+-    "postman.settings.dotenv-detection-notification-visibility": false,
+-    "cSpell.words": [
+-        "Ernd",
+-        "freesqldatabase",
+-        "httpdocs",
+-        "phpmailer"
+-    ],
+-    "python.terminal.useEnvFile": true
++{
++    "postman.settings.dotenv-detection-notification-visibility": false,
++    "cSpell.words": [
++        "Ernd",
++        "freesqldatabase",
++        "httpdocs",
++        "phpmailer"
++    ]
+ }

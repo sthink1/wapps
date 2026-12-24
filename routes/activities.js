@@ -5,7 +5,7 @@ const router = express.Router();
 const { pool, getNextUserSpecificID } = require('../dbConnection');
 const handleValidationErrors = require('../middleware/handleValidationErrors');
 const auth = require('../middleware/auth');
-const { handleDbError, withTransaction } = require('../utils');
+const { handleDbError, withTransaction, withSnapshotRetryTransaction } = require('../utils');
 
 router.get('/', auth, async (req, res) => {
     const userId = req.user.userId;
@@ -119,22 +119,23 @@ router.post(
         const { activity } = req.body;
 
         try {
-            await withTransaction(async (connection) => {
+            const outcome = await withSnapshotRetryTransaction(async (connection) => {
                 const [existing] = await connection.query(
                     'SELECT 1 FROM ActivitiesT WHERE Activity = ? AND UserID = ?',
                     [activity, userId]
                 );
                 if (existing.length > 0) {
-                    return res.status(400).json({ error: 'Activity Name already exists. Please enter a unique name.(be)' });
+                    return { status: 400, data: { error: 'Activity Name already exists. Please enter a unique name.(be)' } };
                 }
 
-                const userActivityId = await getNextUserSpecificID(userId, 'ActivitiesT', 'UserActivityID');
+                const userActivityId = await getNextUserSpecificID(userId, 'ActivitiesT', 'UserActivityID', connection);
                 const [result] = await connection.query(
                     'INSERT INTO ActivitiesT (Activity, UserID, UserActivityID) VALUES (?, ?, ?)',
                     [activity, userId, userActivityId]
                 );
-                res.status(201).json({ message: 'Activity added successfully', id: result.insertId });
+                return { status: 201, data: { message: 'Activity added successfully', id: result.insertId } };
             });
+            res.status(outcome.status).json(outcome.data);
         } catch (err) {
             handleDbError(err, res, 'Error adding activity');
         }

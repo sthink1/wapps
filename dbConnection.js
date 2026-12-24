@@ -86,38 +86,27 @@ setInterval(() => {
 }, 300000);
 
 // Function to get the next user-specific ID using UserSequenceT
-async function getNextUserSpecificID(userId, tableName, columnName) {
+async function getNextUserSpecificID(userId, tableName, columnName, transactionConnection) {
+    async function allocate(connection) {
+        await connection.execute(
+            `INSERT INTO UserSequenceT (UserID, TableName, NextID) VALUES (?, ?, 1)
+             ON DUPLICATE KEY UPDATE NextID = NextID + 1`,
+            [userId, tableName]
+        );
+        const [rows] = await connection.execute(
+            'SELECT NextID FROM UserSequenceT WHERE UserID = ? AND TableName = ?',
+            [userId, tableName]
+        );
+        return rows[0].NextID;
+    }
+    // A caller-owned transaction must also own the sequence update.
+    if (transactionConnection) return allocate(transactionConnection);
     const connection = await pool.getConnection();
     try {
         await connection.beginTransaction();
-        // Attempt to update and fetch NextID
-        const [updateResult] = await connection.execute(
-            `UPDATE UserSequenceT 
-             SET NextID = NextID + 1 
-             WHERE UserID = ? AND TableName = ?`,
-            [userId, tableName]
-        );
-        
-        if (updateResult.affectedRows === 0) {
-            // Initialize sequence if not exists
-            await connection.execute(
-                `INSERT INTO UserSequenceT (UserID, TableName, NextID) 
-                 VALUES (?, ?, 1)`,
-                [userId, tableName]
-            );
-            await connection.commit();
-            return 1;
-        }
-
-        // Fetch the updated NextID
-        const [selectResult] = await connection.execute(
-            `SELECT NextID 
-             FROM UserSequenceT 
-             WHERE UserID = ? AND TableName = ?`,
-            [userId, tableName]
-        );
+        const nextID = await allocate(connection);
         await connection.commit();
-        return selectResult[0].NextID;
+        return nextID;
     } catch (err) {
         await connection.rollback();
         logger.error('Error generating ID (identifiers and details omitted)');

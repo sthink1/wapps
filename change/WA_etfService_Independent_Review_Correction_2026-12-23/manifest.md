@@ -1,0 +1,1 @@
+All 14 paths in SHA256SUMS.txt are complete files, REPLACE except editor settings may be unchanged versus Drive. New change directory is private evidence, not public Git staging. No database migration, credentials, dumps, reviews or unrelated source in application ZIP.

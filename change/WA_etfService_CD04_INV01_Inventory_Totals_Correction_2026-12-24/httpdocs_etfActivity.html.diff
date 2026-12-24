@@ -1,0 +1,86 @@
+--- a/httpdocs/etfActivity.html
++++ b/httpdocs/etfActivity.html
+@@ -663,7 +663,9 @@
+     let grandTotalCost  = 0;
+     let grandTotalValue = 0;
+     let grandTotalChange = 0;
+-    let grandHasPrice   = true;
++    let grandPricedCost = 0;
++    let grandHasPrice   = false;
++    let hasUnpricedHoldings = false;
+ 
+     const categories = Object.keys(byCategory).sort();
+     const html = [];
+@@ -673,7 +675,8 @@
+       let catTotalCost   = 0;
+       let catTotalValue  = 0;
+       let catTotalChange = 0;
+-      let catHasPrice    = true;
++      let catPricedCost  = 0;
++      let catHasPrice    = false;
+ 
+       html.push(`<h4 style="text-align:left;margin:14px 0 4px;">${escHtml(cat)}</h4>`);
+       html.push(`<table>
+@@ -703,10 +706,17 @@
+         const percentChangeDisplay =
+           percentChange === null ? 'N/A' : percentChange.toFixed(2) + '%';
+ 
+-        catTotalCost   += r.inventoryCost || 0;
+-        catTotalValue  += r.totalValue    || 0;
+-        catTotalChange += change          || 0;
+-        if (r.currentPrice === null) catHasPrice = false;
++        catTotalCost += r.inventoryCost || 0;
++        // Only priced holdings contribute to market value and performance.
++        if (Number.isFinite(r.currentPrice) && Number.isFinite(r.totalValue) &&
++            Number.isFinite(change)) {
++          catTotalValue  += r.totalValue;
++          catTotalChange += change;
++          catPricedCost  += r.inventoryCost || 0;
++          catHasPrice = true;
++        } else {
++          hasUnpricedHoldings = true;
++        }
+ 
+         html.push(`<tr>
+           <td class="left">${escHtml(r.symbol)}</td>
+@@ -724,8 +734,8 @@
+       // Category subtotal
+       const catChangeClass = catTotalChange >= 0 ? 'up' : 'down';
+       const catPercentChange =
+-        catHasPrice && catTotalCost
+-          ? (catTotalChange / catTotalCost) * 100
++        catHasPrice && catPricedCost
++          ? (catTotalChange / catPricedCost) * 100
+           : null;
+       html.push(`</tbody>
+         <tfoot>
+@@ -743,14 +753,15 @@
+       grandTotalCost   += catTotalCost;
+       grandTotalValue  += catTotalValue;
+       grandTotalChange += catTotalChange;
+-      if (!catHasPrice) grandHasPrice = false;
++      grandPricedCost  += catPricedCost;
++      if (catHasPrice) grandHasPrice = true;
+     });
+ 
+     // Grand total
+     const grandChangeClass = grandTotalChange >= 0 ? 'up' : 'down';
+     const grandPercentChange =
+-      grandHasPrice && grandTotalCost
+-        ? (grandTotalChange / grandTotalCost) * 100
++      grandHasPrice && grandPricedCost
++        ? (grandTotalChange / grandPricedCost) * 100
+         : null;
+     html.push(`<table style="margin-top:10px;">
+       <tfoot>
+@@ -766,6 +777,10 @@
+     </table>`);
+ 
+     contentEl.innerHTML = html.join('');
++    if (hasUnpricedHoldings) {
++      const note = 'Subtotals and grand totals for market value and performance exclude holdings with unavailable prices.';
++      msgEl.textContent = msgEl.textContent ? msgEl.textContent + ' ' + note : note;
++    }
+   } catch (err) {
+     msgEl.style.color = 'red';
+     msgEl.textContent = 'Error loading inventory: ' + err.message;

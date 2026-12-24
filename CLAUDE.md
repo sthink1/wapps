@@ -276,7 +276,7 @@ Current development classifications in `subscription_schema.sql` are:
 | `interest_earned` | Interest Earned | Premium | B | Yes |
 | `budget` | My Money My Budget | Premium | B | Yes |
 | `family_tree` | Family Tree | Platinum | C | Yes |
-| `etf_investing` | ETF Investing | Diamond | D | No during current development mode |
+| `etf_investing` | ETF Investing | Diamond (production); Premium (approved candidate) | D → B | No in production until separate activation; Yes in candidate |
 
 `server.js` currently enforces subscription access on the major data/API routes listed in Section 4.
 

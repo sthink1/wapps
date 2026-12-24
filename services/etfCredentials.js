@@ -154,11 +154,11 @@ async function verify(code, token, fetchImpl = globalThis.fetch) {
 }
 
 const SELECT = `SELECT p.etfProviderID, p.ProviderCode, p.ProviderName, p.IsRequired,
-    p.DisplayOrder, t.EncryptedToken, t.InitializationVector, t.AuthenticationTag,
+    p.DisplayOrder, p.IsActive, t.EncryptedToken, t.InitializationVector, t.AuthenticationTag,
     t.EncryptionKeyVersion, t.CredentialStatus, t.VerifiedAt
     FROM etfProviderT p LEFT JOIN etfApiTokenT t
       ON t.etfProviderID = p.etfProviderID AND t.UserID = ?
-    WHERE p.IsActive = 1 ORDER BY p.DisplayOrder, p.etfProviderID`;
+    WHERE (p.IsActive = 1 OR t.UserID IS NOT NULL) ORDER BY p.DisplayOrder, p.etfProviderID`;
 
 function createCredentialService({ pool, env = process.env, fetchImpl = globalThis.fetch, axios }) {
     const keys = () => keyring(env);
@@ -169,7 +169,7 @@ function createCredentialService({ pool, env = process.env, fetchImpl = globalTh
     async function status(userId) {
         const entries = await rows(userId);
         const providers = entries.map(row => {
-            let state = row.CredentialStatus || 'MISSING';
+            let state = row.IsActive ? (row.CredentialStatus || 'MISSING') : 'INACTIVE';
             if (state === 'VERIFIED') {
                 try {
                     if (!supported(row.ProviderCode)) throw unavailable();
@@ -179,7 +179,7 @@ function createCredentialService({ pool, env = process.env, fetchImpl = globalTh
                     state = 'UNAVAILABLE';
                 }
             }
-            return { code: row.ProviderCode, name: row.ProviderName, required: Boolean(row.IsRequired),
+            return { code: row.ProviderCode, name: row.ProviderName, active: Boolean(row.IsActive), required: Boolean(row.IsActive && row.IsRequired),
                 supported: supported(row.ProviderCode), state, verifiedAt: row.VerifiedAt || null };
         });
         const needed = providers.filter(p => p.required);
@@ -188,7 +188,7 @@ function createCredentialService({ pool, env = process.env, fetchImpl = globalTh
             ready: needed.length > 0 && needed.every(p => p.state === 'VERIFIED') };
     }
     async function loadRequired(userId) {
-        const entries = await rows(userId);
+        const entries = (await rows(userId)).filter(row => row.IsActive);
         const needed = entries.filter(row => row.IsRequired);
         if (!needed.length || needed.some(row => row.CredentialStatus !== 'VERIFIED' || !supported(row.ProviderCode))) throw required();
         const tokens = new Map();
@@ -252,11 +252,12 @@ function createCredentialService({ pool, env = process.env, fetchImpl = globalTh
     }
     async function manage(userId, code, action, submitted) {
         const row = (await rows(userId)).find(entry => entry.ProviderCode === code);
-        if (!row || !supported(code)) throw new CredentialError(400, 'UNKNOWN_PROVIDER', 'Provider not available.');
+        if (!row) throw new CredentialError(400, 'UNKNOWN_PROVIDER', 'Provider not available.');
         if (action === 'remove') {
             await pool.query('DELETE FROM etfApiTokenT WHERE UserID=? AND etfProviderID=?', [userId, row.etfProviderID]);
             return { removed: true };
         }
+        if (!row.IsActive || !supported(code)) throw new CredentialError(400, 'UNKNOWN_PROVIDER', 'Provider not available.');
         if (action === 'save') {
             // Validate the encryption configuration before spending provider quota.
             const encrypted = encrypt(submitted, userId, row.etfProviderID, keys());

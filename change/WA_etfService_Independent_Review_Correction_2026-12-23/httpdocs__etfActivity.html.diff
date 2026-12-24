@@ -1,0 +1,47 @@
+--- a/httpdocs/etfActivity.html
++++ b/httpdocs/etfActivity.html
+@@ -651,7 +651,7 @@
+       msgEl.textContent = 'No inventory found.';
+       return;
+     }
+-    msgEl.textContent = '';
++    msgEl.textContent = result.partial ? 'Some price information may be incomplete. Check provider limits and try again later.' : '';
+ 
+     // Group by category
+     const byCategory = {};
+@@ -663,7 +663,7 @@
+     let grandTotalCost  = 0;
+     let grandTotalValue = 0;
+     let grandTotalChange = 0;
+-    let grandHasPrice   = false;
++    let grandHasPrice   = true;
+ 
+     const categories = Object.keys(byCategory).sort();
+     const html = [];
+@@ -673,7 +673,7 @@
+       let catTotalCost   = 0;
+       let catTotalValue  = 0;
+       let catTotalChange = 0;
+-      let catHasPrice    = false;
++      let catHasPrice    = true;
+ 
+       html.push(`<h4 style="text-align:left;margin:14px 0 4px;">${escHtml(cat)}</h4>`);
+       html.push(`<table>
+@@ -706,7 +706,7 @@
+         catTotalCost   += r.inventoryCost || 0;
+         catTotalValue  += r.totalValue    || 0;
+         catTotalChange += change          || 0;
+-        if (r.currentPrice !== null) catHasPrice = true;
++        if (r.currentPrice === null) catHasPrice = false;
+ 
+         html.push(`<tr>
+           <td class="left">${escHtml(r.symbol)}</td>
+@@ -743,7 +743,7 @@
+       grandTotalCost   += catTotalCost;
+       grandTotalValue  += catTotalValue;
+       grandTotalChange += catTotalChange;
+-      if (catHasPrice) grandHasPrice = true;
++      if (!catHasPrice) grandHasPrice = false;
+     });
+ 
+     // Grand total

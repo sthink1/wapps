@@ -4,7 +4,7 @@ const { body, param, query, validationResult } = require('express-validator');
 const router = express.Router();
 const { pool, getNextUserSpecificID } = require('../dbConnection');
 const auth = require('../middleware/auth');
-const { handleDbError, withTransaction } = require('../utils');
+const { handleDbError, withTransaction, withSnapshotRetryTransaction } = require('../utils');
 const logger = require('../logger');
 
 router.get('/', 
@@ -175,8 +175,8 @@ router.post('/',
         }
 
         try {
-            await withTransaction(async (connection) => {
-                const userWeightID = await getNextUserSpecificID(userId, 'WeightsT', 'UserWeightID');
+            const result = await withSnapshotRetryTransaction(async (connection) => {
+                const userWeightID = await getNextUserSpecificID(userId, 'WeightsT', 'UserWeightID', connection);
                 const [weightResult] = await connection.query(
                     `INSERT INTO WeightsT (DateWeight, Weight, UserID, UserWeightID) 
                      VALUES (?, ?, ?, ?)`,
@@ -193,7 +193,7 @@ router.post('/',
 
                     let activityId;
                     if (activityResult.length === 0) {
-                        const userActivityID = await getNextUserSpecificID(userId, 'ActivitiesT', 'UserActivityID');
+                        const userActivityID = await getNextUserSpecificID(userId, 'ActivitiesT', 'UserActivityID', connection);
                         const [newActivity] = await connection.query(
                             'INSERT INTO ActivitiesT (Activity, UserID, UserActivityID) VALUES (?, ?, ?)',
                             [ActivityName, userId, userActivityID]
@@ -210,8 +210,9 @@ router.post('/',
                     );
                 }
 
-                res.status(201).json({ success: true, message: 'Weight added successfully', WeightID: weightId, UserWeightID: userWeightID });
+                return { success: true, message: 'Weight added successfully', WeightID: weightId, UserWeightID: userWeightID };
             });
+            res.status(201).json(result);
         } catch (error) {
             handleDbError(error, res, 'Error adding weight');
         }
@@ -401,13 +402,13 @@ router.put(
         }
 
         try {
-            await withTransaction(async (connection) => {
+            const outcome = await withSnapshotRetryTransaction(async (connection) => {
                 const [weightResults] = await connection.query(
                     'SELECT WeightID, DateWeight, Weight FROM WeightsT WHERE UserWeightID = ? AND UserID = ?',
                     [userWeightId, userId]
                 );
                 if (weightResults.length === 0) {
-                    return res.status(404).json({ error: 'Weight not found(be)' });
+                    return { status: 404, data: { error: 'Weight not found(be)' } };
                 }
                 const weight = weightResults[0];
                 const weightId = weight.WeightID;
@@ -419,7 +420,7 @@ router.put(
                         [DateWeight, userId, weightId]
                     );
                     if (existing.length > 0) {
-                        return res.status(400).json({ error: 'Date already exists(be)' });
+                        return { status: 400, data: { error: 'Date already exists(be)' } };
                     }
                 }
 
@@ -460,7 +461,7 @@ router.put(
 
                     let activityId;
                     if (activityResult.length === 0) {
-                        const userActivityID = await getNextUserSpecificID(userId, 'ActivitiesT', 'UserActivityID');
+                        const userActivityID = await getNextUserSpecificID(userId, 'ActivitiesT', 'UserActivityID', connection);
                         const [newActivity] = await connection.query(
                             'INSERT INTO ActivitiesT (Activity, UserID, UserActivityID) VALUES (?, ?, ?)',
                             [ActivityName, userId, userActivityID]
@@ -491,11 +492,12 @@ router.put(
                 }
 
                 if (!updated) {
-                    return res.status(400).json({ error: 'No changes provided(be)' });
+                    return { status: 400, data: { error: 'No changes provided(be)' } };
                 }
 
-                res.json({ success: true, message: 'Weight entry updated successfully' });
+                return { status: 200, data: { success: true, message: 'Weight entry updated successfully' } };
             });
+            res.status(outcome.status).json(outcome.data);
         } catch (error) {
             handleDbError(error, res, 'Error updating weight entry');
         }

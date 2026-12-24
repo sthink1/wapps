@@ -1,0 +1,40 @@
+--- a/install/INSTALL.md
++++ b/install/INSTALL.md
+@@ -1,3 +1,37 @@
++# WA etfService — CD-04-INV-01 Inventory totals correction (December 24, 2026)
++
++**Step B candidate only.** Owner approved focused Step A. Install in `C:\AppProjectwDB\WonderfulAppsRender` on existing `etfService` branch (fc3b2ce plus installed subsequent corrections). Do not install in Production, change branch, reset prior revisions, merge or deploy.
++
++## Scope and installation manifest
++
++Only the Inventory Report's calculation and explanatory message change. No backend, DB, provider, credentials, cache, purchases/sales, navigation, PWA or unrelated UI changes.
++
++| Path | Action | Original SHA-256 | Final SHA-256 |
++|---|---|---|---|
++| httpdocs/etfActivity.html | REPLACE | d2226dc1b4d5ff23caf338b936a6b4179867d1c8a19262bae4a0616525a755a6 | c62b92be52a321de03deafdc22f3193ebb93b0b3d4ca700d8aaa11fb04225094 |
++| install/INSTALL.md | REPLACE documentation | bf989effb2e3c0487bd5e0bf0d8fdbfeb2ca74ede4eb2583234a7640cae1d45e | See FINAL_SHA256SUMS.txt |
++
++New private evidence: `change/WA_etfService_CD04_INV01_Inventory_Totals_Correction_2026-12-24/`. Retain all previous evidence. Do not stage detailed review/security evidence in public Git.
++
++## Step C — manual installation only
++
++1. Stop the local server. Confirm existing etfService worktree with `git status --short --branch`. No reset/checkout.
++2. Extract ZIP separately. Check original file hashes against the table (`Get-FileHash -Algorithm SHA256`); if any differ, pause for reconciliation. Retain exact _COPY backups outside Git staging.
++3. Manually replace the two listed files at their exact paths, retain the evidence directory privately, and verify final file hashes against `change/WA_etfService_CD04_INV01_Inventory_Totals_Correction_2026-12-24/FINAL_SHA256SUMS.txt`.
++4. Synchronize only WonderfulAppsRender to its corresponding authoritative Google Drive folder. Start local Node as usual with verified test DB identity wapps_test_v2. No SQL, .env, provider or credential changes.
++
++## Step D — targeted acceptance
++
++Sign in as sthink, select Inventory once; use existing records and normal provider allowances. If KCAI or another holding has no price, its own current price, total value and changes remain N/A. Inventory Cost remains the sum of all holdings. Category Subtotal and Grand Total sum available market values and gains/losses; percentage uses the cost basis of the priced holdings only. If all holdings in a category are unpriced, its market value and performance remain N/A. If all holdings in the complete report are unpriced, grand value/performance remain N/A. An explanatory note appears when price data is omitted from the totals; prior partial-result warning is preserved. Print preview should display the note and both totals legibly using existing print design. Do not intentionally exhaust limits or change/remove holdings to create unavailable prices. Compare current report arithmetic based on actual returned prices, not historical fixed market values. Record actual observations. The previously attached report provides an illustrative example only.
++
++CD-01, CD-02, CD-03 (including 14-record cleanup), Phase 1/2, UI, comparison, prior staging and independent simulated failure tests retained. CD-04-A accepted; CD-04-B generated correct holdings/N/A but identified this subtotal defect. Await targeted CD-04-INV-01 live acceptance and then CD-05 cache, CD-06 inactive-provider security, CD-07 consolidated reporting and reviewer closure. Do not repeat unrelated accepted tests.
++
++## Rollback
++
++Stop local server, restore the exact two backups, verify original SHA-256 hashes, synchronize only the development worktree. No DB rollback or record changes are needed for this frontend correction.
++
++## Historical instructions (retained verbatim for evidence; not current installation steps)
++
+ # WA etfService — CD-03 snapshot conflict correction (December 24, 2026)
+ 
+ **Step B candidate only.** Install in `C:\AppProjectwDB\WonderfulAppsRender`, existing `etfService` branch, baseline commit `fc3b2ce` plus the installed December 23 correction. Do not install in Production or reset the branch. The source authority is WonderfulAppsRender on Google Drive.

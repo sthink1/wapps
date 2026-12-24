@@ -1,0 +1,40 @@
+--- a/install/INSTALL.md
++++ b/install/INSTALL.md
+@@ -1,3 +1,37 @@
++# WA etfService — CD-03 snapshot conflict correction (December 24, 2026)
++
++**Step B candidate only.** Install in `C:\AppProjectwDB\WonderfulAppsRender`, existing `etfService` branch, baseline commit `fc3b2ce` plus the installed December 23 correction. Do not install in Production or reset the branch. The source authority is WonderfulAppsRender on Google Drive.
++
++## Scope and installation manifest
++
++Replace only the three source files below and this installation instruction file. No schema, SQL script, environment variable, database isolation, external provider, or production change.
++
++| Path | Action | Original SHA-256 | Final SHA-256 |
++|---|---|---|---|
++| utils.js | REPLACE | 67d80f9b52774a9f4513fde0673efc2d7a0918c577c273aef910f91f9ad169a8 | cfec2b647d2e84a1c2151dfe7b19cf2b4ad9abfe9940b0a7677b255b4cfc0556 |
++| routes/weights.js | REPLACE | e9e261eed8b60bedefb3f5efd6b7443c91de51f35abb3ab5681671582ad64582 | f1d60708292e0e796f3795b4322b6b86a71d9a97db0f7afd1bf5dcc95a9b137a |
++| routes/activities.js | REPLACE | d518f9a3083c9094dece90562a7575b7c49234c97fba84afacd1869a27fc5f7d | b16bd969fdb238229fb7b6de972fdc2da0cf6663803d4145c50383b91e5691fa |
++| install/INSTALL.md | REPLACE (documentation) | 8aab7b466b234e70eea10f203074266ea407c19f1455219fd4c885fef5b06dfc | See FINAL_SHA256SUMS.txt |
++
++New evidence directory: `change/WA_etfService_CD03_Snapshot_Retry_Correction_2026-12-24/`. Keep private; do not stage sensitive review evidence in the public Git repository.
++
++## Step C — manual installation
++
++1. Log out of the test browser; stop the local Node process (Ctrl+C) including any diagnostic process. In the existing PowerShell worktree, use `git status --short --branch` to confirm etfService. Do not discard the previously installed correction.
++2. Extract the ZIP in a separate folder. Use `Get-FileHash -Algorithm SHA256` to check each existing original against this table and each extracted file against `change/WA_etfService_CD03_Snapshot_Retry_Correction_2026-12-24/FINAL_SHA256SUMS.txt`. If any originals differ, pause for reconciliation; do not overwrite unrelated edits. Keep owner-controlled _COPY backups of all four originals outside Git staging.
++3. Copy the four listed paths to the same paths in WonderfulAppsRender. Keep the new evidence folder privately and retain earlier evidence.
++4. Verify installed hashes, synchronize WonderfulAppsRender with its corresponding GD folder. No .env or SQL changes. Start local Node with the usual local settings, verified test DB wapps_test_v2, and ordinary logging; if a temporary diagnostic flag was set earlier, remove only that temporary flag. Never expose secrets or enable diagnostics on Render production.
++
++## Step D — targeted acceptance (not yet executed)
++
++Preserve accepted CD-01 (both pool limits), CD-02, earlier ETF and staging tests. Retest only CD-03 and relevant regression paths with the existing test user and test database. Before re-running, use a **new unused weight date** and fresh activity/budget test tag, avoiding all earlier partial records. Do not delete unrelated records. Confirm all five concurrent creations, unique IDs, correct relations, individual readback and successful full weight update with activities. Report unexpected HTTP 500 or exhausted retries, do not blindly resubmit. Clean up only individually identified test records after verification, including previous CD-03 attempts, retaining accepted test evidence. CD-04 onward and any required reviewer closure remain outstanding; do not merge or release.
++
++## Rollback
++
++Stop local Node; restore the four exact backups and verify original SHA-256 hashes; synchronize the restored development files only. Restore the historical installation instructions. The retry correction performs no migration; a code rollback does not delete records written by a successful request. Reconcile test records separately under the existing test-only cleanup procedure. Never restore a database dump over production.
++
++## Historical instructions (retained verbatim for evidence; not current installation steps)
++
+ # WA etfService — Post-independent-review correction, December 23, 2026
+ 
+ **Step B candidate only.** Target: `C:\AppProjectwDB\WonderfulAppsRender` on existing `etfService`, original tested commit `fc3b2ce11fbe740966a5884e00ad43a38e539b8c`. No production installation, database execution, commit, merge, deployment, new branch or key change is authorized.

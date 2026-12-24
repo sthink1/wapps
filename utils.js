@@ -50,8 +50,48 @@ async function withTransaction(callback) {
     }
 }
 
+// Only explicitly selected, database-only callbacks may use this helper.
+// Retry a fresh transaction after a confirmed rollback of a MariaDB snapshot conflict.
+async function withSnapshotRetryTransaction(callback) {
+    const maxAttempts = 4;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const connection = await pool.getConnection();
+        let phase = 'begin';
+        let discard = false;
+        try {
+            await connection.beginTransaction();
+            phase = 'callback';
+            const result = await callback(connection);
+            phase = 'commit';
+            await connection.commit();
+            return result;
+        } catch (error) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                // Do not reuse a connection or replay an uncertain transaction.
+                discard = true;
+                throw rollbackError;
+            }
+            if (phase !== 'callback' || error?.code !== 'ER_CHECKREAD' ||
+                attempt === maxAttempts) {
+                throw error;
+            }
+        } finally {
+            if (discard) connection.destroy();
+            else connection.release();
+        }
+
+        // No connection is held during bounded exponential backoff with jitter.
+        logger.info('Database snapshot conflict rolled back; retrying transaction');
+        const delay = 25 * (2 ** (attempt - 1)) + Math.floor(Math.random() * 50);
+        await new Promise(resolve => setTimeout(resolve, delay));
+    }
+}
+
 module.exports = {
     handleDbError,
     withTransaction,
+    withSnapshotRetryTransaction,
     holidays          // ← export the Date objects array
 };

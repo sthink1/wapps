@@ -1,0 +1,29 @@
+--- a/routes/weights.js
++++ b/routes/weights.js
+@@ -4,7 +4,7 @@
+ const router = express.Router();
+ const { pool, getNextUserSpecificID } = require('../dbConnection');
+ const auth = require('../middleware/auth');
+-const { handleDbError, withTransaction } = require('../utils');
++const { handleDbError, withTransaction, withSnapshotRetryTransaction } = require('../utils');
+ const logger = require('../logger');
+ 
+ router.get('/', 
+@@ -175,7 +175,7 @@
+         }
+ 
+         try {
+-            const result = await withTransaction(async (connection) => {
++            const result = await withSnapshotRetryTransaction(async (connection) => {
+                 const userWeightID = await getNextUserSpecificID(userId, 'WeightsT', 'UserWeightID', connection);
+                 const [weightResult] = await connection.query(
+                     `INSERT INTO WeightsT (DateWeight, Weight, UserID, UserWeightID) 
+@@ -402,7 +402,7 @@
+         }
+ 
+         try {
+-            const outcome = await withTransaction(async (connection) => {
++            const outcome = await withSnapshotRetryTransaction(async (connection) => {
+                 const [weightResults] = await connection.query(
+                     'SELECT WeightID, DateWeight, Weight FROM WeightsT WHERE UserWeightID = ? AND UserID = ?',
+                     [userWeightId, userId]

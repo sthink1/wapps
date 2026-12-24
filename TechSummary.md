@@ -424,7 +424,7 @@ Current seeded applications are:
 | `interest_earned` | Interest Earned | Premium | B | Available |
 | `budget` | My Money My Budget | Premium | B | Available |
 | `family_tree` | Family Tree | Platinum | C | Available |
-| `etf_investing` | ETF Investing | Diamond | D | Not available during current development mode |
+| `etf_investing` | ETF Investing | Diamond (production); Premium (approved candidate) | D → B | Not available in production development mode until separately activated; available in candidate |
 
 ### 6.4 Development entitlement lifecycle
 

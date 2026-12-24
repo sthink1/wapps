@@ -1,0 +1,18 @@
+--- a/httpdocs/js/etfService.js
++++ b/httpdocs/js/etfService.js
+@@ -58,6 +58,15 @@
+         heading.append(node('h2', provider.name), node('span', info.plan || '', 'plan'));
+         section.append(heading);
+         const body = node('div', '', 'provider-body');
++        if (provider.active === false) {
++            body.append(node('p', 'Provider inactive — saved key can be removed.', 'status'));
++            button('Remove Key', () => {
++                if (window.confirm('Remove this saved API key from Wonderful Apps?')) perform(provider, 'remove', null);
++            }, body);
++            section.append(body);
++            providers.append(section);
++            return;
++        }
+         if (provider.supported && info.dialog) {
+             const dialog = document.getElementById(info.dialog);
+             const setup = button('Setup Account Instructions', () => dialog.showModal(), body);

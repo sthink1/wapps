@@ -1,0 +1,49 @@
+--- a/install/INSTALL.md
++++ b/install/INSTALL.md
+@@ -1,3 +1,46 @@
++# WA etfService — Post-independent-review correction, December 23, 2026
++
++**Step B candidate only.** Target: `C:\AppProjectwDB\WonderfulAppsRender` on existing `etfService`, original tested commit `fc3b2ce11fbe740966a5884e00ad43a38e539b8c`. No production installation, database execution, commit, merge, deployment, new branch or key change is authorized.
++
++The owner approved the consolidated Step A including limited Weights, Activities and Budget changes. Preserve Phase 1/2, D01–D07, UI, inventory-symbol and staging ST-01–ST-03 acceptance. This package requires targeted Step D regression tests, actual database-engine concurrency/rollback rehearsal and independent reviewer closure before release.
++
++## Manifest
++Copy only these exact paths after confirming current baseline. Retain owner-created _COPY backups outside Git staging. A private copy of the new change evidence should be kept outside public Git; do not commit review reports or detailed security evidence.
++
++| File | Drive original SHA-256 | Candidate SHA-256 |
++|---|---|---|
++| dbConnection.js | a08207d21ffe6a1723c82329c9adb36dbf8ee158f34b603058b6cb7ffad7e717 | 461437971246d0c9c32d8d0e314e62df5d367978c59a17261931a07c1cdcfe60 |
++| routes/etf.js | 6064abd5d0679ad90ba1d70cebbf9563d265268c2c87eed8f1813cc77a565200 | ece85b772a50e00bca1145f337a5fc065ae4918aa1a70dc52fbfae2d2130a688 |
++| routes/weights.js | d7c58d6d549f236340b3e68ba868af4982f761d5f5cc23d356ee8eaef33f9d49 | e9e261eed8b60bedefb3f5efd6b7443c91de51f35abb3ab5681671582ad64582 |
++| routes/activities.js | 202625f04cb726171caf4a0997caf48fdaac24fc2ff8f66a15ec3e7023905895 | d518f9a3083c9094dece90562a7575b7c49234c97fba84afacd1869a27fc5f7d |
++| routes/budget.js | fe09d89b0c6b512849533358821b96c88cc6f9406a22025f6d09a02b716508c8 | ef62e84b09750207112ab580949e5d76ddfd4fb3ad844c69279c2acceaf5cdaf |
++| services/etfCredentials.js | 030201426a02bd6a0c86f784eb580c9e6024878478a26d7199478095c4f21d9d | ef785e0ed5a6ad5e9cdbad801cc305efb3a4336775a8c9e80a6e9039044f1217 |
++| httpdocs/js/etfService.js | 8608d73e31f9f97490c9b2ccbe23e877bb9b8cd818dab23f810260ac69c7216f | bc6e66cc10596e72ced82bebfff23b5d8e1989eef33a80ee60befcf79bbdbf46 |
++| httpdocs/etfCompare.html | 47f3181e31f5ea2f50fb709c2a2eba442595a0aa64e991c7982b9c5802a6074e | 987aafcbe6aef25a23609cb5e6cc34befa7738d9baf405529b7a0b7816399c94 |
++| httpdocs/etfActivity.html | c234bea1fb3637727fd45b06110371b48c515909ccc56deda478ffc0e958403b | d2226dc1b4d5ff23caf338b936a6b4179867d1c8a19262bae4a0616525a755a6 |
++| .vscode/settings.json | f83ff7a9db60e78d8f2a2018978c1acb86da3c6352ffbaf46eb29ed5c97ea6ec | f83ff7a9db60e78d8f2a2018978c1acb86da3c6352ffbaf46eb29ed5c97ea6ec |
++| README.md | 1a04fb903d96c9efecc30acb27153da4b7ccd82003ef14299aae1954a9150b8a | 0f02d85c47395b7f5856fde1c691dbb6856068f1e4525bc82626def5f71a6b5e |
++| CLAUDE.md | 7cc26448ee9d68b4278d79a002392caf633ea43feb5b2026fcbdb8f860ef17b5 | f83ef9b3f96abcfa08450d3224dca1f5312177bae06b7796dba0143d9f81c6fd |
++| TechSummary.md | d98c5ad74b0a6f134fd93ad75e65a98d8288b0c130afcd66c2b15dad8d2a58c7 | e104b945636302e74490adf242f44b54e0107141ce6a99a917b472344ac602aa |
++| install/INSTALL.md | c1659ad4fa07847cce3238e33c1b319c29c1aaaa8e0a04de40cbfb98167c7310 | See SHA256SUMS.txt |
++
++Editor settings: authoritative Drive already matches the approved restored main content (line-ending normalization); Git fc3b2ce contains the unrelated Python setting. If local editor file is either the exact Drive original or the exact Git original recorded in the separate config report, use delivered Drive bytes. Otherwise stop and reconcile.
++
++## Installation
++1. Stop local Node. Confirm branch etfService and baseline fc3b2ce; check `git status --short --branch`. Do not use checkout/reset commands to discard unrelated changes.
++2. Extract into a separate temporary folder, not directly over the project. Compare originals with the manifest (CRLF conversion can cause mismatch; resolve any unexpected content before proceeding).
++3. Manually copy the listed files to matching project-relative paths. Keep the new evidence folder in a private review location (or in the project change folder excluded from public Git); retain all previous change folders. Never stage either private SQL or raw review evidence in public GitHub.
++4. Verify the files with Get-FileHash -Algorithm SHA256 against the provided checksum list; synchronize only the matching WonderfulAppsRender Drive folder. Start local Node only with WA_ENV=local and identity wapps_test_v2. Do not re-run schema migration or replace .env. Report installation, then proceed with bounded Step D. No database scripts in this application ZIP.
++
++## Rollback
++Stop local Node; restore the 14 owner-backed-up originals (editor settings from pre-install local backup if different), compare hashes, synchronize the restored development files. Do not remove accepted prior ETF changes, provider tables, saved keys, branch, or accepted documentation. No production changes. Private SQL package has separate guarded rollback and is not authorized to execute.
++
++## Step D scope
++Actual MySQL/MariaDB: synthetic concurrent pool limits 1 and 5, first and existing sequence allocation, rollback on failing writes/commit, same-symbol simultaneous sales, concurrent weights/activity and recurrence creation; compare/inventory provider failures, no DB lease held across external calls, delayed rejection isolation, quota fallback and incomplete display/no cache, page cache 5 to 25 to 5 to 25 and account changes, inactive provider removal. Run with test data or isolated clone, never production. Test authentic browser layout and all touched mutation paths; no need to repeat unrelated completed WA tests. Independent reviewer should inspect final exact files and rehearse private SQL in a disposable MariaDB clone before production authorization.
++
++---
++
++## Historical install instructions (do not execute)
+ # WA etfService — Inventory-symbols correction installation and rollback
+ **December 22, 2026 — Step B delivery for manual Step C**
+ Target only C:\AppProjectwDB\WonderfulAppsRender, branch etfService, base 904fc714f6cdb87f566bd3be5e8324656d98175f with installed, uncommitted Phase 1, Phase 2 and UI correction. Google Drive WonderfulAppsRender remains active authority. No production/main, database migration, new encryption key, provider account, branch or deployment action is authorized.

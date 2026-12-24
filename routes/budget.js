@@ -311,7 +311,7 @@ async function writeRecurrenceChildren(db,id,r){
 async function insertRecurrence(db,userId,raw,opts={}){
   const r=normalizeRecurrence(raw);
   const err=validateRecurrence(r,opts); if(err) throw budgetExpectedError(`${err}(be)`);
-  const userRecurrenceId=await getNextUserSpecificID(userId,'BudgetRecurrenceT','UserRecurrenceID');
+  const userRecurrenceId=await getNextUserSpecificID(userId,'BudgetRecurrenceT','UserRecurrenceID',db);
   const [result]=await db.query(
     `INSERT INTO BudgetRecurrenceT
      (UserID,UserRecurrenceID,FrequencyType,IntervalNumber,DailyPattern,MonthlyPattern,

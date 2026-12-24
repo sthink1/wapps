@@ -1,0 +1,33 @@
+--- a/routes/activities.js
++++ b/routes/activities.js
+@@ -119,22 +119,23 @@
+         const { activity } = req.body;
+ 
+         try {
+-            await withTransaction(async (connection) => {
++            const outcome = await withTransaction(async (connection) => {
+                 const [existing] = await connection.query(
+                     'SELECT 1 FROM ActivitiesT WHERE Activity = ? AND UserID = ?',
+                     [activity, userId]
+                 );
+                 if (existing.length > 0) {
+-                    return res.status(400).json({ error: 'Activity Name already exists. Please enter a unique name.(be)' });
+-                }
+-
+-                const userActivityId = await getNextUserSpecificID(userId, 'ActivitiesT', 'UserActivityID');
++                    return { status: 400, data: { error: 'Activity Name already exists. Please enter a unique name.(be)' } };
++                }
++
++                const userActivityId = await getNextUserSpecificID(userId, 'ActivitiesT', 'UserActivityID', connection);
+                 const [result] = await connection.query(
+                     'INSERT INTO ActivitiesT (Activity, UserID, UserActivityID) VALUES (?, ?, ?)',
+                     [activity, userId, userActivityId]
+                 );
+-                res.status(201).json({ message: 'Activity added successfully', id: result.insertId });
+-            });
++                return { status: 201, data: { message: 'Activity added successfully', id: result.insertId } };
++            });
++            res.status(outcome.status).json(outcome.data);
+         } catch (err) {
+             handleDbError(err, res, 'Error adding activity');
+         }

@@ -5,13 +5,45 @@ const { getCredentialService, requireProviderReadiness, CredentialError, sendErr
 const { body, param, query, validationResult } = require('express-validator');
 const logger = require('../logger');
 
-const pool = require('../dbConnection');
+const { pool: dbPool } = require('../dbConnection');
 const { getNextUserSpecificID } = require('../dbConnection');
 const { withTransaction, handleDbError, holidays } = require('../utils');
 const auth = require('../middleware/auth');
 // All external requests use only the authenticated user's verified credentials.
-function providerGet(req, code, path) {
-  return getCredentialService().request(req.user.userId, req.etfCredentials, code, path);
+async function providerGet(req, code, path) {
+  if (req.providerLimits?.has(code)) {
+    throw new CredentialError(429, 'PROVIDER_LIMIT', 'Provider request limit reached. Try again later.');
+  }
+  try {
+    return await getCredentialService().request(req.user.userId, req.etfCredentials, code, path);
+  } catch (error) {
+    if (error.code === 'PROVIDER_LIMIT') req.providerLimits?.add(code);
+    throw error;
+  }
+}
+function fatalCredentialFailure(error) {
+  return credentialFailure(error) && !['PROVIDER_LIMIT', 'PROVIDER_PLAN'].includes(error.code);
+}
+// Bounded requests; stop scheduling on definitive credential failure and drain in-flight work.
+async function boundedMap(items, fn) {
+  const results = new Array(items.length);
+  let next = 0, failure;
+  async function worker() {
+    while (!failure && next < items.length) {
+      const i = next++;
+      try { results[i] = await fn(items[i]); }
+      catch (error) { failure ||= error; }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, items.length) }, worker));
+  if (failure) throw failure;
+  return results;
+}
+function partialResult(req, failed) {
+  if (!failed) return {};
+  return { partial: true, warning: req.providerLimits?.size
+    ? 'Provider request limit reached. Some price information may be incomplete. Try again later.'
+    : 'Some price information may be incomplete. Try again later.' };
 }
 function credentialFailure(error) {
   return error instanceof CredentialError && ['TOKEN_REJECTED', 'ETF_SERVICES_REQUIRED', 'PROVIDER_LIMIT', 'PROVIDER_PLAN', 'CREDENTIAL_SERVICE_UNAVAILABLE'].includes(error.code);
@@ -264,15 +296,18 @@ router.post(
     const { symbol, etfCategoryID } = req.body;
     const userId = req.user.userId;
     try {
-      await withTransaction(async (connection) => {
+      {
         const upperSymbol = symbol.toUpperCase();
-        const [existing] = await connection.query(
+        const [existing] = await dbPool.query(
           'SELECT 1 FROM etfSymbolT WHERE symbol = ? AND UserID = ?',
           [upperSymbol, userId]
         );
         if (existing.length > 0) {
           throw etfClientError("Symbol already exists (be)");
         }
+        const [categories] = await dbPool.query(
+          'SELECT 1 FROM etfCategoryT WHERE etfCategoryID = ? AND UserID = ?', [etfCategoryID, userId]);
+        if (!categories.length) throw etfClientError('Category not found (be)');
         let name = null;
         let listDate = null;
         try {
@@ -298,12 +333,20 @@ router.post(
           logger.error(`Polygon validation error for [symbol omitted]: [details omitted]`);
           throw err;
         }
-        await connection.query(
+        await withTransaction(async (connection) => {
+          const [category] = await connection.query(
+            'SELECT 1 FROM etfCategoryT WHERE etfCategoryID = ? AND UserID = ? FOR UPDATE', [etfCategoryID, userId]);
+          if (!category.length) throw etfClientError('Category not found (be)');
+          const [duplicate] = await connection.query(
+            'SELECT 1 FROM etfSymbolT WHERE symbol = ? AND UserID = ?', [upperSymbol, userId]);
+          if (duplicate.length) throw etfClientError('Symbol already exists (be)');
+          await connection.query(
           'INSERT INTO etfSymbolT (symbol, name, listDate, etfCategoryID, UserID) VALUES (?, ?, ?, ?, ?)',
           [upperSymbol, name, listDate, etfCategoryID, userId]
         );
+        });
         res.json({ message: "Symbol saved", data: { symbol: upperSymbol, name, listDate } });
-      });
+      }
     } catch (err) {
       if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
@@ -447,8 +490,8 @@ router.get('/compare', auth, requireProviderReadiness, async (req, res) => {
   const bypassCache = nocache === 'true';
   let providerFailed = false;
 
+  req.providerLimits = new Set();
   try {
-    await withTransaction(async (connection) => {
       let query = `
         SELECT s.symbol, s.name, s.listDate
         FROM etfSymbolT s
@@ -460,7 +503,7 @@ router.get('/compare', auth, requireProviderReadiness, async (req, res) => {
         query += ' AND c.category = ?';
         params.push(category);
       }
-      const [symbols] = await connection.query(query, params);
+      const [symbols] = await dbPool.query(query, params);
 
       if (symbols.length === 0) {
         return res.json({ current: [], past: [] });
@@ -514,22 +557,17 @@ router.get('/compare', auth, requireProviderReadiness, async (req, res) => {
           });
           return map;
         } catch (err) {
-          if (credentialFailure(err)) throw err;
+          if (fatalCredentialFailure(err)) throw err;
           providerFailed = true;
           logger.error(`Tiingo range failed for [symbol omitted]: [details omitted]`);
           return new Map();
         }
       };
 
-      const tiingoPromises = limitedSymbols.map(sym =>
-        fetchTiingoRangeForSymbol(sym.symbol, fetchStartDate, todayStr)
-          .then(cache => ({ symbol: sym.symbol, name: sym.name, listDate: sym.listDate, cache }))
-      );
-
-      const settledSymbols = await Promise.allSettled(tiingoPromises);
-      const failedSymbol = settledSymbols.find(result => result.status === 'rejected');
-      if (failedSymbol) throw failedSymbol.reason;
-      const enrichedSymbols = settledSymbols.map(result => result.value);
+      const enrichedSymbols = await boundedMap(limitedSymbols, async sym => ({
+        symbol: sym.symbol, name: sym.name, listDate: sym.listDate,
+        cache: await fetchTiingoRangeForSymbol(sym.symbol, fetchStartDate, todayStr)
+      }));
 
       const periods = ['YTD', '1W', '1M', '1Y', '3Y', '5Y'];
       const PERIOD_YEARS = { 'YTD': null, '1W': 1/52, '1M': 1/12, '1Y': 1, '3Y': 3, '5Y': 5 };
@@ -565,7 +603,7 @@ router.get('/compare', auth, requireProviderReadiness, async (req, res) => {
               );
               todayPrice = finnResp.data.c && finnResp.data.c > 0 ? finnResp.data.c : null;
             } catch (e) {
-              if (credentialFailure(e)) throw e;
+              if (fatalCredentialFailure(e)) throw e;
               providerFailed = true;
               logger.warn(`Finnhub failed for [symbol omitted]: [details omitted]`);
             }
@@ -634,8 +672,7 @@ router.get('/compare', auth, requireProviderReadiness, async (req, res) => {
         }
       }
 
-      res.json(rankComparison({ current, past }, sortBy, order));
-    });
+      res.json({ ...rankComparison({ current, past }, sortBy, order), ...partialResult(req, providerFailed) });
   } catch (err) {
     if (credentialFailure(err)) return sendError(res, err);
     logger.error(`GET /etf/compare failed: [details omitted] - Stack: [details omitted]`);
@@ -779,14 +816,14 @@ router.post(
       await withTransaction(async (connection) => {
         const [symCheck] = await connection.query(
           `SELECT 1 FROM etfSymbolT
-           WHERE etfSymbolID = ? AND etfCategoryID = ? AND UserID = ?`,
+           WHERE etfSymbolID = ? AND etfCategoryID = ? AND UserID = ? FOR UPDATE`,
           [etfSymbolID, etfCategoryID, userId]
         );
         if (symCheck.length === 0) {
           throw etfClientError("Symbol not found for this category (be)");
         }
 
-        const userEtfActivityID = await getNextUserSpecificID(userId, 'etfActivityT', 'UserEtfActivityID');
+        const userEtfActivityID = await getNextUserSpecificID(userId, 'etfActivityT', 'UserEtfActivityID', connection);
 
         await connection.query(
           `INSERT INTO etfActivityT
@@ -797,9 +834,8 @@ router.post(
            TransactionDate, Shares, PurchaseCost]
         );
         
-        const msgType = isStockSplit ? "Stock split adjustment recorded" : "Purchase recorded";
-        res.json({ message: msgType });
       });
+      res.json({ message: isStockSplit ? "Stock split adjustment recorded" : "Purchase recorded" });
     } catch (err) {
       if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
@@ -837,7 +873,7 @@ router.post(
       await withTransaction(async (connection) => {
         const [symCheck] = await connection.query(
           `SELECT 1 FROM etfSymbolT
-           WHERE etfSymbolID = ? AND etfCategoryID = ? AND UserID = ?`,
+           WHERE etfSymbolID = ? AND etfCategoryID = ? AND UserID = ? FOR UPDATE`,
           [etfSymbolID, etfCategoryID, userId]
         );
         if (symCheck.length === 0) {
@@ -862,7 +898,7 @@ router.post(
           throw etfClientError(`Cannot sell more shares than held. Current inventory: ${currentInventory.toFixed(6)} (be)`);
         }
 
-        const userEtfActivityID = await getNextUserSpecificID(userId, 'etfActivityT', 'UserEtfActivityID');
+        const userEtfActivityID = await getNextUserSpecificID(userId, 'etfActivityT', 'UserEtfActivityID', connection);
 
         await connection.query(
           `INSERT INTO etfActivityT
@@ -872,8 +908,8 @@ router.post(
           [userEtfActivityID, userId, etfCategoryID, etfSymbolID,
            TransactionDate, Shares, SalePrice]
         );
-        res.json({ message: "Sale recorded" });
       });
+      res.json({ message: "Sale recorded" });
     } catch (err) {
       if (isEtfClientError(err)) {
         return res.status(400).json({ message: err.message });
@@ -927,10 +963,11 @@ router.get('/activity/inventory-symbols', auth, async (req, res) => {
 // Returns current price via Finnhub (trading day) or Tiingo (fallback).
 router.get('/activity/inventory', auth, requireProviderReadiness, async (req, res) => {
   const userId = req.user.userId;
+  req.providerLimits = new Set();
+  let providerFailed = false;
   try {
-    await withTransaction(async (connection) => {
       // Get all symbols that have a net positive inventory for this user
-      const [rows] = await connection.query(
+      const [rows] = await dbPool.query(
         `SELECT
            s.etfSymbolID,
            s.symbol,
@@ -959,7 +996,7 @@ router.get('/activity/inventory', auth, requireProviderReadiness, async (req, re
       const isTrading = isTodayTradingDay();
 
       // Fetch current price for each symbol (Finnhub if trading day, else Tiingo)
-      const pricePromises = rows.map(async (row) => {
+      const inventoryData = await boundedMap(rows, async (row) => {
         let currentPrice = null;
 
         if (isTrading) {
@@ -969,7 +1006,8 @@ router.get('/activity/inventory', auth, requireProviderReadiness, async (req, re
             );
             currentPrice = finnResp.data.c && finnResp.data.c > 0 ? finnResp.data.c : null;
           } catch (e) {
-            if (credentialFailure(e)) throw e;
+            if (fatalCredentialFailure(e)) throw e;
+            providerFailed = true;
             logger.warn(`Finnhub failed for [symbol omitted]: [details omitted]`);
           }
         }
@@ -990,7 +1028,8 @@ router.get('/activity/inventory', auth, requireProviderReadiness, async (req, re
               currentPrice = (!isNaN(adj) && adj > 0) ? adj : (!isNaN(raw) && raw > 0 ? raw : null);
             }
           } catch (e) {
-            if (credentialFailure(e)) throw e;
+            if (fatalCredentialFailure(e)) throw e;
+            providerFailed = true;
             logger.warn(`Tiingo fallback failed for [symbol omitted]: [details omitted]`);
           }
         }
@@ -1021,12 +1060,8 @@ router.get('/activity/inventory', auth, requireProviderReadiness, async (req, re
         };
       });
 
-      const settledPrices = await Promise.allSettled(pricePromises);
-      const failedPrice = settledPrices.find(result => result.status === 'rejected');
-      if (failedPrice) throw failedPrice.reason;
-      const inventoryData = settledPrices.map(result => result.value);
-      res.json({ message: "Success", data: inventoryData });
-    });
+      res.json({ message: "Success", data: inventoryData,
+        ...partialResult(req, providerFailed || inventoryData.some(row => row.currentPrice === null)) });
   } catch (err) {
     if (credentialFailure(err)) return sendError(res, err);
     logger.error(`GET /etf/activity/inventory: [details omitted]`);
