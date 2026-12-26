@@ -1,0 +1,244 @@
+--- a/httpdocs/etfCompare.html
++++ b/httpdocs/etfCompare.html
+@@ -129,7 +129,7 @@
+   <button onclick="loadTables()">Load</button>
+   <button id="investBtn" disabled onclick="openInvestModal()">Invest</button>
+   <button onclick="history.back()">Back</button>
+-  <button onclick="window.print()">Print Report</button>
++  <button onclick="printReport()">Print Report</button>
+   <button onclick="openSummaryModal()">Prompt</button>
+ </div>
+ 
+@@ -229,9 +229,11 @@
+ 
+ // Load the user's calculated ETF inventory. Inventory is derived from
+ // purchases and sales; no separate inventory record is stored.
+-async function loadInventorySymbols() {
++async function loadInventorySymbols(stillCurrent) {
++  if (!stillCurrent()) return;
+   try {
+     const result = await fetchWithAuth('/etf/activity/inventory-symbols');
++    if (!stillCurrent()) return;
+     const rows = Array.isArray(result.data) ? result.data : [];
+     inventorySymbols = new Set(
+       rows
+@@ -239,6 +241,7 @@
+         .filter(Boolean)
+     );
+   } catch (err) {
++    if (!stillCurrent()) return;
+     console.warn('Could not load ETF inventory for symbol highlighting:', err);
+     inventorySymbols = new Set();
+   }
+@@ -271,11 +274,18 @@
+ }
+ 
+ // ─────────────────────────────────────────────
+-// Fetch helper (unchanged)
++// Fetch helper — fail closed if the page no longer belongs to the active session.
+ async function fetchWithAuth(url) {
++  if (!requireCurrentSession()) throw new Error('Session changed');
+   const res = await fetch(url, {
+     headers: { 'Authorization': `Bearer ${token}` }
+   });
++  if (!requireCurrentSession()) throw new Error('Session changed');
++  if (res.status === 401) {
++    invalidatePageSession();
++    alert('Session expired or changed. Reopen ETF Compare.');
++    throw new Error('API error: 401');
++  }
+   if (!res.ok) {
+     const data = await res.json().catch(() => ({}));
+     const messages = { TOKEN_REJECTED: 'Provider did not accept this API key.',
+@@ -288,10 +298,12 @@
+ }
+ 
+ // ─────────────────────────────────────────────
+-// Populate categories (unchanged)
++// Populate categories only for this page's original session.
+ async function populateCategories() {
++  if (!requireCurrentSession()) return;
+   try {
+     const data = await fetchWithAuth('/etf/category');
++    if (!requireCurrentSession()) return;
+     const select = document.getElementById('category');
+     data.data.forEach(cat => {
+       const opt = document.createElement('option');
+@@ -304,6 +316,7 @@
+     allOpt.textContent = 'ALL';
+     select.appendChild(allOpt);
+   } catch (err) {
++    if (!requireCurrentSession()) return;
+     console.error('Failed to load categories:', err);
+     alert('Could not load categories. Check login or server.');
+   }
+@@ -348,8 +361,9 @@
+ let loadedCategory = null;
+ let loadedCoverage = 0;
+ let loadGeneration = 0;
++let sessionInvalidated = false;
+ const rowCoverage = value => value === 'all' ? Infinity : (parseInt(value, 10) || 5);
+-const currentSession = () => Boolean(token) && localStorage.getItem('token') === token && localStorage.getItem('wa_explicit_logout') !== '1';
++const currentSession = () => !sessionInvalidated && Boolean(token) && localStorage.getItem('token') === token && localStorage.getItem('wa_explicit_logout') !== '1';
+ 
+ function getCachedData(category, coverage) {
+   const cached = categoryCache[category];
+@@ -382,22 +396,53 @@
+   loadGeneration++;
+ }
+ 
++// Clear both retained state and rendered user-specific information. Once
++// invalidated, this document cannot be reused even if its old token reappears.
++function invalidatePageSession() {
++  if (sessionInvalidated) return;
++  sessionInvalidated = true;
++  clearCache();
++  inventorySymbols.clear();
++  window.selectedInvest = [];
++  for (const id of ['currentTable', 'pastTable', 'allocTable']) {
++    document.querySelector(`#${id} tbody`).replaceChildren();
++  }
++  const category = document.getElementById('category');
++  category.options.length = 1;
++  category.selectedIndex = 0;
++  document.getElementById('investBtn').disabled = true;
++  document.getElementById('investAmount').value = '';
++  document.getElementById('totalCost').textContent = '0.00';
++  document.getElementById('remainder').textContent = '0.00';
++  document.getElementById('summaryContent').textContent = '';
++  closeInvestModal();
++  closeSummaryModal();
++  document.querySelectorAll('th.perf').forEach(th => th.classList.remove('sorted-column'));
++}
++
++function requireCurrentSession(showMessage = false) {
++  if (currentSession()) return true;
++  invalidatePageSession();
++  if (showMessage) alert('Session expired or changed. Reopen ETF Compare.');
++  return false;
++}
++
+ // ─────────────────────────────────────────────
+ // Load tables — use computed trading dates (Change #3)
+ async function loadTables() {
++  if (!requireCurrentSession(true)) return;
+   const cat    = document.getElementById('category').value;
+   if (!cat) return alert('Please select a category');
+-  if (!currentSession()) { clearCache(); return; }
+   const attempt = ++loadGeneration;
+   const coverage = rowCoverage(document.getElementById('rows').value);
+-  const stillCurrent = () => attempt === loadGeneration && currentSession() &&
++  const stillCurrent = () => requireCurrentSession() && attempt === loadGeneration &&
+     document.getElementById('category').value === cat;
+ 
+   // Check if valid cache exists for this category
+   const cachedData = getCachedData(cat, coverage);
+   if (cachedData) {
+     console.log(`Using cached data for category: ${cat}`);
+-    await loadInventorySymbols();
++    await loadInventorySymbols(stillCurrent);
+     if (!stillCurrent()) return;
+     loadedCategory = cat;
+     loadedCoverage = categoryCache[cat].coverage;
+@@ -437,7 +482,7 @@
+     if (!stillCurrent()) return;
+     if (!partial) setCachedData(cat, current, past, coverage);
+ 
+-    await loadInventorySymbols();
++    await loadInventorySymbols(stillCurrent);
+     if (!stillCurrent()) return;
+     loadedCategory = cat;
+     loadedCoverage = coverage;
+@@ -538,8 +583,9 @@
+ }
+ 
+ // ─────────────────────────────────────────────
+-// Invest modal and related functions (unchanged)
++// Invest modal and related functions
+ function openInvestModal() {
++  if (!requireCurrentSession(true)) return;
+   const modal = document.getElementById('investModal');
+   const tbody = document.querySelector('#allocTable tbody');
+   tbody.innerHTML = '';
+@@ -567,6 +613,7 @@
+ }
+ 
+ function calculateAllocation() {
++  if (!requireCurrentSession(true)) return;
+   const amount = parseFloat(document.getElementById('investAmount').value) || 5000;
+   if (amount <= 0) return alert('Enter a positive amount');
+ 
+@@ -602,7 +649,12 @@
+   document.getElementById('remainder').textContent = formatNumber(amount - totalCost);
+ }
+ 
++function printReport() {
++  if (requireCurrentSession(true)) window.print();
++}
++
+ function printModal() {
++  if (!requireCurrentSession(true)) return;
+   const modalContent = document.querySelector('.modal-content').cloneNode(true);
+   modalContent.querySelectorAll('button, .close').forEach(el => el.remove());
+ 
+@@ -691,6 +743,7 @@
+ }
+ 
+ function openSummaryModal() {
++  if (!requireCurrentSession(true)) return;
+   const summary = generateSummary();
+   document.getElementById('summaryContent').textContent = summary;
+   document.getElementById('summaryModal').style.display = 'flex';
+@@ -701,15 +754,17 @@
+ }
+ 
+ function copySummaryToClipboard() {
++  if (!requireCurrentSession(true)) return;
+   const summary = document.getElementById('summaryContent').textContent;
+   navigator.clipboard.writeText(summary).then(() => {
+-    alert('Summary copied to clipboard!');
++    if (requireCurrentSession()) alert('Summary copied to clipboard!');
+   }).catch(() => {
+-    alert('Failed to copy. Please try again.');
++    if (requireCurrentSession()) alert('Failed to copy. Please try again.');
+   });
+ }
+ 
+ function printSummary() {
++  if (!requireCurrentSession(true)) return;
+   const summary = document.getElementById('summaryContent').textContent;
+   const printWindow = window.open('', '', 'height=700,width=900');
+   printWindow.document.write('<html><head><title>ETF Comparison Summary</title>');
+@@ -751,11 +806,12 @@
+ 
+ // Re-sort and re-apply rows limit
+ function refreshTablesFromCache() {
++  if (!requireCurrentSession()) return;
+   const sortByVal = document.getElementById('sortBy').value;
+   const orderVal  = document.getElementById('order').value;
+   const rowsVal   = document.getElementById('rows').value;
+ 
+-  if (!currentSession() || loadedCategory !== document.getElementById('category').value) return;
++  if (loadedCategory !== document.getElementById('category').value) return;
+   const numRows = rowCoverage(rowsVal);
+   if (numRows > loadedCoverage) { void loadTables(); return; }
+ 
+@@ -786,11 +842,16 @@
+ // ────────────────────────────────────────────────
+ // Page-leave cleanup: Clear cache when user leaves
+ window.addEventListener('beforeunload', clearCache);
+-window.addEventListener('pagehide', clearCache);
++window.addEventListener('pagehide', invalidatePageSession);
+ window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
++window.addEventListener('focus', () => requireCurrentSession());
++document.addEventListener('visibilitychange', () => {
++  if (!document.hidden) requireCurrentSession();
++});
++window.addEventListener('beforeprint', () => requireCurrentSession());
+ window.addEventListener('storage', event => {
+   if (event.key === 'token' || event.key === 'wa_explicit_logout' || event.key === null) {
+-    clearCache();
++    invalidatePageSession();
+     window.location.reload();
+   }
+ });

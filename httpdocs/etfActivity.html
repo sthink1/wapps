@@ -651,7 +651,7 @@ async function loadInventory() {
       msgEl.textContent = 'No inventory found.';
       return;
     }
-    msgEl.textContent = result.partial ? 'Some price information may be incomplete. Check provider limits and try again later.' : '';
+    msgEl.textContent = result.partial ? 'Some price information may be incomplete. Check data availability and try again later.' : '';
 
     // Group by category
     const byCategory = {};
@@ -660,23 +660,21 @@ async function loadInventory() {
       byCategory[row.category].push(row);
     });
 
-    let grandTotalCost  = 0;
+    let grandTotalCost = 0;
     let grandTotalValue = 0;
-    let grandTotalChange = 0;
-    let grandPricedCost = 0;
-    let grandHasPrice   = false;
-    let hasUnpricedHoldings = false;
+    let grandHasCompletePrices = true;
+
+    // Use the same rounding as the displayed currency amounts.
+    const displayCents = amount => Math.round(Number(fmt(amount, 2).replace(/,/g, '')) * 100);
 
     const categories = Object.keys(byCategory).sort();
     const html = [];
 
     categories.forEach(cat => {
       const rows = byCategory[cat];
-      let catTotalCost   = 0;
-      let catTotalValue  = 0;
-      let catTotalChange = 0;
-      let catPricedCost  = 0;
-      let catHasPrice    = false;
+      let catTotalCost = 0;
+      let catTotalValue = 0;
+      let catHasCompletePrices = true;
 
       html.push(`<h4 style="text-align:left;margin:14px 0 4px;">${escHtml(cat)}</h4>`);
       html.push(`<table>
@@ -707,15 +705,12 @@ async function loadInventory() {
           percentChange === null ? 'N/A' : percentChange.toFixed(2) + '%';
 
         catTotalCost += r.inventoryCost || 0;
-        // Only priced holdings contribute to market value and performance.
+        // A complete subtotal requires a valid valuation for every holding.
         if (Number.isFinite(r.currentPrice) && Number.isFinite(r.totalValue) &&
-            Number.isFinite(change)) {
-          catTotalValue  += r.totalValue;
-          catTotalChange += change;
-          catPricedCost  += r.inventoryCost || 0;
-          catHasPrice = true;
+            Number.isFinite(change) && Number.isFinite(r.inventoryCost)) {
+          catTotalValue += r.totalValue;
         } else {
-          hasUnpricedHoldings = true;
+          catHasCompletePrices = false;
         }
 
         html.push(`<tr>
@@ -732,10 +727,13 @@ async function loadInventory() {
       });
 
       // Category subtotal
-      const catChangeClass = catTotalChange >= 0 ? 'up' : 'down';
+      const catCostCents = displayCents(catTotalCost);
+      const catValueCents = displayCents(catTotalValue);
+      const catChangeCents = catValueCents - catCostCents;
+      const catChangeClass = !catHasCompletePrices ? '' : (catChangeCents >= 0 ? 'up' : 'down');
       const catPercentChange =
-        catHasPrice && catPricedCost
-          ? (catTotalChange / catPricedCost) * 100
+        catHasCompletePrices && catCostCents
+          ? (catChangeCents / catCostCents) * 100
           : null;
       html.push(`</tbody>
         <tfoot>
@@ -743,25 +741,26 @@ async function loadInventory() {
             <td class="left" colspan="4">Category Subtotal</td>
             <td>${fmtCurrency(catTotalCost)}</td>
             <td></td>
-            <td>${catHasPrice ? fmtCurrency(catTotalValue) : 'N/A'}</td>
-            <td class="${catChangeClass}">${catHasPrice ? fmtCurrency(catTotalChange) : 'N/A'}</td>
+            <td>${catHasCompletePrices ? fmtCurrency(catTotalValue) : 'N/A'}</td>
+            <td class="${catChangeClass}">${catHasCompletePrices ? fmtCurrency(catChangeCents / 100) : 'N/A'}</td>
             <td class="${catChangeClass}">${catPercentChange === null ? 'N/A' : catPercentChange.toFixed(2) + '%'}</td>
           </tr>
         </tfoot>
       </table>`);
 
-      grandTotalCost   += catTotalCost;
-      grandTotalValue  += catTotalValue;
-      grandTotalChange += catTotalChange;
-      grandPricedCost  += catPricedCost;
-      if (catHasPrice) grandHasPrice = true;
+      grandTotalCost  += catTotalCost;
+      grandTotalValue += catTotalValue;
+      if (!catHasCompletePrices) grandHasCompletePrices = false;
     });
 
     // Grand total
-    const grandChangeClass = grandTotalChange >= 0 ? 'up' : 'down';
+    const grandCostCents = displayCents(grandTotalCost);
+    const grandValueCents = displayCents(grandTotalValue);
+    const grandChangeCents = grandValueCents - grandCostCents;
+    const grandChangeClass = !grandHasCompletePrices ? '' : (grandChangeCents >= 0 ? 'up' : 'down');
     const grandPercentChange =
-      grandHasPrice && grandPricedCost
-        ? (grandTotalChange / grandPricedCost) * 100
+      grandHasCompletePrices && grandCostCents
+        ? (grandChangeCents / grandCostCents) * 100
         : null;
     html.push(`<table style="margin-top:10px;">
       <tfoot>
@@ -769,16 +768,16 @@ async function loadInventory() {
           <td class="left" colspan="4"><strong>Grand Total</strong></td>
           <td>${fmtCurrency(grandTotalCost)}</td>
           <td></td>
-          <td>${grandHasPrice ? fmtCurrency(grandTotalValue) : 'N/A'}</td>
-          <td class="${grandChangeClass}">${grandHasPrice ? fmtCurrency(grandTotalChange) : 'N/A'}</td>
+          <td>${grandHasCompletePrices ? fmtCurrency(grandTotalValue) : 'N/A'}</td>
+          <td class="${grandChangeClass}">${grandHasCompletePrices ? fmtCurrency(grandChangeCents / 100) : 'N/A'}</td>
           <td class="${grandChangeClass}">${grandPercentChange === null ? 'N/A' : grandPercentChange.toFixed(2) + '%'}</td>
         </tr>
       </tfoot>
     </table>`);
 
     contentEl.innerHTML = html.join('');
-    if (hasUnpricedHoldings) {
-      const note = 'Subtotals and grand totals for market value and performance exclude holdings with unavailable prices.';
+    if (!grandHasCompletePrices) {
+      const note = 'Unavailable prices may reflect a discontinued security, provider limits, or a temporary data issue. Affected category subtotals and the grand total show N/A for market value and performance until all included holdings have valid valuations.';
       msgEl.textContent = msgEl.textContent ? msgEl.textContent + ' ' + note : note;
     }
   } catch (err) {

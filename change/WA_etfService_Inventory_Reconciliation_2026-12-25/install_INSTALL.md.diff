@@ -1,0 +1,42 @@
+--- a/install/INSTALL.md
++++ b/install/INSTALL.md
+@@ -1,3 +1,39 @@
++# WA etfService — Inventory reconciliation (Option A), December 25, 2026
++
++**Step B — owner manual installation only.** Scope approved December 25. Target C:\AppProjectwDB\WonderfulAppsRender, existing etfService branch at last reported HEAD a47f4ea92e7666b78f8df8c7fb0b240a06b7cb40 with installed FR-01/FR-02 overlay. Do not reset that overlay, change branches, install in production, commit, push, merge or deploy under this package.
++
++## Scope
++
++Only the Inventory Report in httpdocs/etfActivity.html changes. A category displays full inventory cost and calculated value/change/percentage only when all of its holdings have valid valuations. Grand value/change/percentage require complete valuations across all categories. Other fully priced categories and individual rows remain visible. Missing values remain N/A; no price imputation. Calculated dollar change is derived from value minus cost at the precision of the displayed cents, and percentage from these same amounts (N/A if displayed cost is zero). Raw inventory cost and value aggregations are preserved. The message distinguishes possible unavailable-price causes; no definitive delisting or provider-limit diagnosis is inferred. Color for unavailable aggregate performance is neutral.
++
++Prior FR-01/FR-02, FC-01 and FC-02, all earlier test/review findings, SQL and rollback rehearsals remain preserved at their tested versions. Only the superseded partial-subtotal policy of CD-04-INV-01 is replaced by the owner-approved Option A. No DB, credential, provider, route, cache, config, historical records or other operational file changes. The prior independent reviews remain evidence; reconcile FC-03 with this narrow new correction before FC-04. No release gate is bypassed.
++
++## Manifest and Step C
++
++| Action | WA-relative path | Exact original SHA-256 | Final SHA-256 |
++|---|---|---|---|
++| REPLACE | httpdocs/etfActivity.html | c62b92be52a321de03deafdc22f3193ebb93b0b3d4ca700d8aaa11fb04225094 | ba4df3d329166030c28d11019403f2801cf39ee3ea3cab484d3e9880e08343d5 |
++| REPLACE | install/INSTALL.md | b82a2fc8dbf52f2a1320e10af0888f5209a1afc5008c53cc606ed74c347032e8 | See FINAL_SHA256SUMS.txt |
++| NEW | change/WA_etfService_Inventory_Reconciliation_2026-12-25/ | N/A | See PACKAGE_SHA256SUMS.txt |
++
++1. Stop local Node. Confirm existing etfService worktree and last reported HEAD; do not discard any owner modifications or independent reports. Check both exact original hashes using Get-FileHash -Algorithm SHA256. If baseline differs, stop and reconcile.
++2. Unzip separately. Verify extracted files against FINAL_SHA256SUMS.txt and all manifest-listed members against PACKAGE_SHA256SUMS.txt. Keep exact original backups outside public web root and Git staging.
++3. Manually replace only the two listed existing files at their WA-relative paths and add the new evidence directory. Recheck installed final hashes. Synchronize only the active WonderfulAppsRender worktree to its matching Google Drive.
++4. Start local Node as usual; confirm local mode and wapps_test_v2 identity. Use only existing test accounts. No SQL, transaction, key, provider, environment, branch or production change is required.
++
++## Step D — targeted Inventory acceptance
++
++- INV-A: Using an existing test user with fully priced holdings, load Inventory once; check all numerical category totals and grand total reconcile (value minus cost equals change, percentage = change / cost × 100). If displayed cost is zero, percentage is N/A. Do not generate new trades.
++- INV-B: With an existing mixed-price test inventory (e.g. sthink's previously observed unavailable holding), verify full category inventory cost, individual available values, individual N/A, affected category and grand Value/Inc-Dec/% all N/A, unaffected fully priced categories still show numerical totals, and neutral explanatory message. Do not add/sell securities, deliberately exhaust provider limits or repeatedly reload in order to create missing prices. Fully unpriced and malformed-price cases have been covered in offline fixtures; only repeat with real data if naturally available.
++- INV-C: Print preview from the loaded report (no extra market-data load) and verify same totals, unavailable values and explanatory message. Close preview without printing if desired. Confirm normal controls remain visible and no unintended appearance changes. Offline print-control invocation and exact CSS equality passed; real Chromium executable unavailable in preparation environment.
++- Preserve FC-01/FC-02 and all unrelated acceptance. Supplement the independent review with the final changed file and evidence; then proceed with owner-approved commit/staging verification only. No production merge, database/entitlement activation or deployment authorization.
++
++## Rollback
++
++Stop local Node; restore only the two exact backed-up versions and verify original SHA-256 values. Synchronize the development worktree. Retain evidence; do not roll back other installed FR corrections or alter data, branch or production. The preceding December 24 partial-valuation behavior will return if the original HTML is restored.
++
++## Historical installation instructions — retained byte-for-byte, not active instructions
++
+ # WA etfService — Final FR-01 and FR-02 correction (December 25, 2026)
+ 
+ **Step B candidate — owner manual installation only.** Target `C:\AppProjectwDB\WonderfulAppsRender`, existing `etfService` branch at `a47f4ea92e7666b78f8df8c7fb0b240a06b7cb40`. Active authority: Google Drive WonderfulAppsRender. No new branch, production/main installation, database schema, isolation, SQL, provider, environment or key change; no commit, push, merge or deployment authorized by this package.

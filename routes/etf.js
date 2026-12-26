@@ -7,7 +7,7 @@ const logger = require('../logger');
 
 const { pool: dbPool } = require('../dbConnection');
 const { getNextUserSpecificID } = require('../dbConnection');
-const { withTransaction, handleDbError, holidays } = require('../utils');
+const { withTransaction, withSnapshotRetryTransaction, handleDbError, holidays } = require('../utils');
 const auth = require('../middleware/auth');
 // All external requests use only the authenticated user's verified credentials.
 async function providerGet(req, code, path) {
@@ -870,7 +870,8 @@ router.post(
     const userId = req.user.userId;
     const { etfCategoryID, etfSymbolID, TransactionDate, Shares, SalePrice } = req.body;
     try {
-      await withTransaction(async (connection) => {
+      // Replay the DB-only sale transaction after a confirmed snapshot-conflict rollback.
+      await withSnapshotRetryTransaction(async (connection) => {
         const [symCheck] = await connection.query(
           `SELECT 1 FROM etfSymbolT
            WHERE etfSymbolID = ? AND etfCategoryID = ? AND UserID = ? FOR UPDATE`,

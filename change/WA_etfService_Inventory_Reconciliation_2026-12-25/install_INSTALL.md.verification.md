@@ -1,0 +1,5 @@
+# install/INSTALL.md — original-to-final verification
+
+Authorized support documentation for December 25 Option A. Raw authoritative Drive file ID 1BK7TYeK0X2FF045fm9yLAx1KZDL-gApF, modified 2026-12-25T14:04:46.639Z, 39,214 bytes. Original SHA-256 b82a2fc8dbf52f2a1320e10af0888f5209a1afc5008c53cc606ed74c347032e8 matches the installed FR-01/FR-02 package. Final SHA-256 7e0bb915dadf0731470131322c464f881f2c3a907b3cb33954e475b86afc0a4e.
+
+Only hunk original lines 1–3 → final 1–39: prepend current scope, cost/value reconciliation policy, exact path/hash manifest, owner-only install/sync, targeted Step D, independent review/release gates and two-file rollback. Entire prior INSTALL bytes preserved as explicitly historical suffix. Raw forward/reverse patch reconstruction and suffix equality passed. No executable logic. Enhanced operational structural/functional testing N/A for this documentation; full diff, accuracy, hash and installation/rollback consistency verified. No unexplained differences.

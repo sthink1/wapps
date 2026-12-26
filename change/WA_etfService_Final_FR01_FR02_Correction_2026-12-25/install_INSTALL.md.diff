@@ -1,0 +1,42 @@
+--- a/install/INSTALL.md
++++ b/install/INSTALL.md
+@@ -1,3 +1,39 @@
++# WA etfService — Final FR-01 and FR-02 correction (December 25, 2026)
++
++**Step B candidate — owner manual installation only.** Target `C:\AppProjectwDB\WonderfulAppsRender`, existing `etfService` branch at `a47f4ea92e7666b78f8df8c7fb0b240a06b7cb40`. Active authority: Google Drive WonderfulAppsRender. No new branch, production/main installation, database schema, isolation, SQL, provider, environment or key change; no commit, push, merge or deployment authorized by this package.
++
++## Scope and installation manifest
++
++FR-01 opts only the ETF sale transaction into the existing, unchanged, bounded snapshot retry helper. FR-02 invalidates the Compare page on a detected token/logout mismatch, server 401, or page departure; clears both rendered and retained data, selection, inventory highlighting, and modals; guards asynchronous continuations and output actions. Normal valid-session behavior and cache policy are retained. Reopen the page after invalidation; do not adopt a new token in the invalidated document. All previously accepted tests and independent SQL rehearsals are preserved.
++
++| REPLACE exact path | Original SHA-256 | Delivered SHA-256 |
++|---|---|---|
++| routes/etf.js | ece85b772a50e00bca1145f337a5fc065ae4918aa1a70dc52fbfae2d2130a688 | 5238a18d338eb5c1222b678ab2d201c48de2878f6d787cc2497367286a9eabd1 |
++| httpdocs/etfCompare.html | 987aafcbe6aef25a23609cb5e6cc34befa7738d9baf405529b7a0b7816399c94 | a53f1546406f2793859744fdb0cd4b95bb473473594511e0214e652e947a7084 |
++| install/INSTALL.md | 93fbc2837bfa9b4bebd0de0c380ef49175f82f93c028ecac510001b0e3ab10da | See FINAL_SHA256SUMS.txt |
++
++NEW evidence: `change/WA_etfService_Final_FR01_FR02_Correction_2026-12-25/`. Retain prior evidence. The owner's December 24 public-repository decision remains recorded; nothing here authorizes publishing additional secrets, dumps, backup files or new reports.
++
++## Step C — manual installation only
++
++1. Stop the local test server and confirm `git status --short --branch` and `git rev-parse HEAD` in WonderfulAppsRender; expected HEAD is a47f4ea. Do not discard untracked independent reports or unrelated owner edits.
++2. Extract the ZIP separately, verify the three original SHA-256 values and extracted final hashes in `change/WA_etfService_Final_FR01_FR02_Correction_2026-12-25/FINAL_SHA256SUMS.txt`. If any baseline differs, stop for reconciliation. Keep exact owner-controlled _COPY backups outside Git staging and the public web root.
++3. Replace only the three listed files at their actual project-relative paths, and retain the new evidence directory. Verify installed final hashes. Synchronize only WonderfulAppsRender to its matching authoritative Google Drive folder.
++4. Start local Node as usual using the existing local environment; confirm wapps_test_v2 identity. Never use a production DB or production key for these checks. No SQL or environment change is required.
++
++## Step D — focused acceptance (not yet performed on live WA)
++
++- FC-01: have the independent reviewers or owner run the actual concurrent sale and purchase cases on an isolated, disposable MariaDB fixture with snapshot isolation ON, pool limits 1 and 5, using synthetic holdings (never actual investment transactions). Include four different-symbol sales x5 (20 successes expected), two different-symbol sales x20 (40 successes), mixed sale/purchase x5, same-symbol oversale refusal, unique transaction sequence, failure rollback and no replay after uncertain commit. Check final holdings and committed counts, dispose fixture. Do not configure production isolation; note actual MariaDB version. If a disposable DB is unavailable, report as pending and seek separate test-only owner approval for a carefully scoped hosted-test fixture; do not modify existing records or blindly retry a failure. The included Node model passed but does not replace engine-level testing.
++- FC-02: local browser sign in as test user, load one Compare category, check displayed rows, highlighting, 5 -> 25 -> 5 -> 25 cache behavior, Invest/Prompt and print with existing permissible provider calls. Use same-tab session invalidation test in a local test tab only (for example set the explicit logout flag through DevTools, then click Load; do not print or paste the access token). Confirm both tables empty, no previous categories, Invest disabled, modals and retained state cleared, no additional Compare request; then sign in/reopen through normal WA UI. For cross-tab test use two local test tabs, logout or change test user in the other and confirm Compare reloads empty with no old display. The isolated delayed-response tests cover category, comparison and inventory success/error including JSON parsing; exercise a real delayed response only where feasible without unnecessary provider activity. Do not deliberately exhaust provider quota.
++- FC-03 review just FR-01/FR-02 and exact revised files, not the complete prior review. FC-04 after owner-approved commit/push, verify exact corrected Live staging commit, database identity and targeted functionality. FC-05 consolidate acceptance. Production merge, optional eg import and entitlement activation remain separate owner decisions; preserve all accepted prior results.
++- Residual: this page handles detected session invalidation, not active polling or a general authentication overhaul. Already-exported/printed/copied data cannot be withdrawn. A page with no further focus, data/action, storage or lifecycle event is not claimed to detect same-tab storage mutation instantly.
++
++## Rollback
++
++Stop local Node, restore all three exact owner backups, validate original SHA-256 values, synchronize only the development worktree. Retain historical evidence. No database migration or automatic removal of committed test records. Do not restore an entire database or modify production.
++
++## Historical installation instructions — retained byte-for-byte, not active instructions
++
+ # WA etfService — CD-04-INV-01 Inventory totals correction (December 24, 2026)
+ 
+ **Step B candidate only.** Owner approved focused Step A. Install in `C:\AppProjectwDB\WonderfulAppsRender` on existing `etfService` branch (fc3b2ce plus installed subsequent corrections). Do not install in Production, change branch, reset prior revisions, merge or deploy.

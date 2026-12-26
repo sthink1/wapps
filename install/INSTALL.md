@@ -1,3 +1,75 @@
+# WA etfService — Inventory reconciliation (Option A), December 25, 2026
+
+**Step B — owner manual installation only.** Scope approved December 25. Target C:\AppProjectwDB\WonderfulAppsRender, existing etfService branch at last reported HEAD a47f4ea92e7666b78f8df8c7fb0b240a06b7cb40 with installed FR-01/FR-02 overlay. Do not reset that overlay, change branches, install in production, commit, push, merge or deploy under this package.
+
+## Scope
+
+Only the Inventory Report in httpdocs/etfActivity.html changes. A category displays full inventory cost and calculated value/change/percentage only when all of its holdings have valid valuations. Grand value/change/percentage require complete valuations across all categories. Other fully priced categories and individual rows remain visible. Missing values remain N/A; no price imputation. Calculated dollar change is derived from value minus cost at the precision of the displayed cents, and percentage from these same amounts (N/A if displayed cost is zero). Raw inventory cost and value aggregations are preserved. The message distinguishes possible unavailable-price causes; no definitive delisting or provider-limit diagnosis is inferred. Color for unavailable aggregate performance is neutral.
+
+Prior FR-01/FR-02, FC-01 and FC-02, all earlier test/review findings, SQL and rollback rehearsals remain preserved at their tested versions. Only the superseded partial-subtotal policy of CD-04-INV-01 is replaced by the owner-approved Option A. No DB, credential, provider, route, cache, config, historical records or other operational file changes. The prior independent reviews remain evidence; reconcile FC-03 with this narrow new correction before FC-04. No release gate is bypassed.
+
+## Manifest and Step C
+
+| Action | WA-relative path | Exact original SHA-256 | Final SHA-256 |
+|---|---|---|---|
+| REPLACE | httpdocs/etfActivity.html | c62b92be52a321de03deafdc22f3193ebb93b0b3d4ca700d8aaa11fb04225094 | ba4df3d329166030c28d11019403f2801cf39ee3ea3cab484d3e9880e08343d5 |
+| REPLACE | install/INSTALL.md | b82a2fc8dbf52f2a1320e10af0888f5209a1afc5008c53cc606ed74c347032e8 | See FINAL_SHA256SUMS.txt |
+| NEW | change/WA_etfService_Inventory_Reconciliation_2026-12-25/ | N/A | See PACKAGE_SHA256SUMS.txt |
+
+1. Stop local Node. Confirm existing etfService worktree and last reported HEAD; do not discard any owner modifications or independent reports. Check both exact original hashes using Get-FileHash -Algorithm SHA256. If baseline differs, stop and reconcile.
+2. Unzip separately. Verify extracted files against FINAL_SHA256SUMS.txt and all manifest-listed members against PACKAGE_SHA256SUMS.txt. Keep exact original backups outside public web root and Git staging.
+3. Manually replace only the two listed existing files at their WA-relative paths and add the new evidence directory. Recheck installed final hashes. Synchronize only the active WonderfulAppsRender worktree to its matching Google Drive.
+4. Start local Node as usual; confirm local mode and wapps_test_v2 identity. Use only existing test accounts. No SQL, transaction, key, provider, environment, branch or production change is required.
+
+## Step D — targeted Inventory acceptance
+
+- INV-A: Using an existing test user with fully priced holdings, load Inventory once; check all numerical category totals and grand total reconcile (value minus cost equals change, percentage = change / cost × 100). If displayed cost is zero, percentage is N/A. Do not generate new trades.
+- INV-B: With an existing mixed-price test inventory (e.g. sthink's previously observed unavailable holding), verify full category inventory cost, individual available values, individual N/A, affected category and grand Value/Inc-Dec/% all N/A, unaffected fully priced categories still show numerical totals, and neutral explanatory message. Do not add/sell securities, deliberately exhaust provider limits or repeatedly reload in order to create missing prices. Fully unpriced and malformed-price cases have been covered in offline fixtures; only repeat with real data if naturally available.
+- INV-C: Print preview from the loaded report (no extra market-data load) and verify same totals, unavailable values and explanatory message. Close preview without printing if desired. Confirm normal controls remain visible and no unintended appearance changes. Offline print-control invocation and exact CSS equality passed; real Chromium executable unavailable in preparation environment.
+- Preserve FC-01/FC-02 and all unrelated acceptance. Supplement the independent review with the final changed file and evidence; then proceed with owner-approved commit/staging verification only. No production merge, database/entitlement activation or deployment authorization.
+
+## Rollback
+
+Stop local Node; restore only the two exact backed-up versions and verify original SHA-256 values. Synchronize the development worktree. Retain evidence; do not roll back other installed FR corrections or alter data, branch or production. The preceding December 24 partial-valuation behavior will return if the original HTML is restored.
+
+## Historical installation instructions — retained byte-for-byte, not active instructions
+
+# WA etfService — Final FR-01 and FR-02 correction (December 25, 2026)
+
+**Step B candidate — owner manual installation only.** Target `C:\AppProjectwDB\WonderfulAppsRender`, existing `etfService` branch at `a47f4ea92e7666b78f8df8c7fb0b240a06b7cb40`. Active authority: Google Drive WonderfulAppsRender. No new branch, production/main installation, database schema, isolation, SQL, provider, environment or key change; no commit, push, merge or deployment authorized by this package.
+
+## Scope and installation manifest
+
+FR-01 opts only the ETF sale transaction into the existing, unchanged, bounded snapshot retry helper. FR-02 invalidates the Compare page on a detected token/logout mismatch, server 401, or page departure; clears both rendered and retained data, selection, inventory highlighting, and modals; guards asynchronous continuations and output actions. Normal valid-session behavior and cache policy are retained. Reopen the page after invalidation; do not adopt a new token in the invalidated document. All previously accepted tests and independent SQL rehearsals are preserved.
+
+| REPLACE exact path | Original SHA-256 | Delivered SHA-256 |
+|---|---|---|
+| routes/etf.js | ece85b772a50e00bca1145f337a5fc065ae4918aa1a70dc52fbfae2d2130a688 | 5238a18d338eb5c1222b678ab2d201c48de2878f6d787cc2497367286a9eabd1 |
+| httpdocs/etfCompare.html | 987aafcbe6aef25a23609cb5e6cc34befa7738d9baf405529b7a0b7816399c94 | a53f1546406f2793859744fdb0cd4b95bb473473594511e0214e652e947a7084 |
+| install/INSTALL.md | 93fbc2837bfa9b4bebd0de0c380ef49175f82f93c028ecac510001b0e3ab10da | See FINAL_SHA256SUMS.txt |
+
+NEW evidence: `change/WA_etfService_Final_FR01_FR02_Correction_2026-12-25/`. Retain prior evidence. The owner's December 24 public-repository decision remains recorded; nothing here authorizes publishing additional secrets, dumps, backup files or new reports.
+
+## Step C — manual installation only
+
+1. Stop the local test server and confirm `git status --short --branch` and `git rev-parse HEAD` in WonderfulAppsRender; expected HEAD is a47f4ea. Do not discard untracked independent reports or unrelated owner edits.
+2. Extract the ZIP separately, verify the three original SHA-256 values and extracted final hashes in `change/WA_etfService_Final_FR01_FR02_Correction_2026-12-25/FINAL_SHA256SUMS.txt`. If any baseline differs, stop for reconciliation. Keep exact owner-controlled _COPY backups outside Git staging and the public web root.
+3. Replace only the three listed files at their actual project-relative paths, and retain the new evidence directory. Verify installed final hashes. Synchronize only WonderfulAppsRender to its matching authoritative Google Drive folder.
+4. Start local Node as usual using the existing local environment; confirm wapps_test_v2 identity. Never use a production DB or production key for these checks. No SQL or environment change is required.
+
+## Step D — focused acceptance (not yet performed on live WA)
+
+- FC-01: have the independent reviewers or owner run the actual concurrent sale and purchase cases on an isolated, disposable MariaDB fixture with snapshot isolation ON, pool limits 1 and 5, using synthetic holdings (never actual investment transactions). Include four different-symbol sales x5 (20 successes expected), two different-symbol sales x20 (40 successes), mixed sale/purchase x5, same-symbol oversale refusal, unique transaction sequence, failure rollback and no replay after uncertain commit. Check final holdings and committed counts, dispose fixture. Do not configure production isolation; note actual MariaDB version. If a disposable DB is unavailable, report as pending and seek separate test-only owner approval for a carefully scoped hosted-test fixture; do not modify existing records or blindly retry a failure. The included Node model passed but does not replace engine-level testing.
+- FC-02: local browser sign in as test user, load one Compare category, check displayed rows, highlighting, 5 -> 25 -> 5 -> 25 cache behavior, Invest/Prompt and print with existing permissible provider calls. Use same-tab session invalidation test in a local test tab only (for example set the explicit logout flag through DevTools, then click Load; do not print or paste the access token). Confirm both tables empty, no previous categories, Invest disabled, modals and retained state cleared, no additional Compare request; then sign in/reopen through normal WA UI. For cross-tab test use two local test tabs, logout or change test user in the other and confirm Compare reloads empty with no old display. The isolated delayed-response tests cover category, comparison and inventory success/error including JSON parsing; exercise a real delayed response only where feasible without unnecessary provider activity. Do not deliberately exhaust provider quota.
+- FC-03 review just FR-01/FR-02 and exact revised files, not the complete prior review. FC-04 after owner-approved commit/push, verify exact corrected Live staging commit, database identity and targeted functionality. FC-05 consolidate acceptance. Production merge, optional eg import and entitlement activation remain separate owner decisions; preserve all accepted prior results.
+- Residual: this page handles detected session invalidation, not active polling or a general authentication overhaul. Already-exported/printed/copied data cannot be withdrawn. A page with no further focus, data/action, storage or lifecycle event is not claimed to detect same-tab storage mutation instantly.
+
+## Rollback
+
+Stop local Node, restore all three exact owner backups, validate original SHA-256 values, synchronize only the development worktree. Retain historical evidence. No database migration or automatic removal of committed test records. Do not restore an entire database or modify production.
+
+## Historical installation instructions — retained byte-for-byte, not active instructions
+
 # WA etfService — CD-04-INV-01 Inventory totals correction (December 24, 2026)
 
 **Step B candidate only.** Owner approved focused Step A. Install in `C:\AppProjectwDB\WonderfulAppsRender` on existing `etfService` branch (fc3b2ce plus installed subsequent corrections). Do not install in Production, change branch, reset prior revisions, merge or deploy.

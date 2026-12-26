@@ -1,0 +1,2 @@
+c62b92be52a321de03deafdc22f3193ebb93b0b3d4ca700d8aaa11fb04225094  httpdocs/etfActivity.html
+b82a2fc8dbf52f2a1320e10af0888f5209a1afc5008c53cc606ed74c347032e8  install/INSTALL.md

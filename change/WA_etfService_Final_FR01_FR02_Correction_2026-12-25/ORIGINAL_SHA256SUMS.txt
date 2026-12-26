@@ -1,0 +1,3 @@
+ece85b772a50e00bca1145f337a5fc065ae4918aa1a70dc52fbfae2d2130a688  routes/etf.js
+987aafcbe6aef25a23609cb5e6cc34befa7738d9baf405529b7a0b7816399c94  httpdocs/etfCompare.html
+93fbc2837bfa9b4bebd0de0c380ef49175f82f93c028ecac510001b0e3ab10da  install/INSTALL.md
